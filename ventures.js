@@ -47,8 +47,8 @@ const DEST = [
 const RELICS = DEST.flatMap(d => d.relics.map((n, i) => ({ id: d.id + i, n, d }))), setDone = d => d.relics.every((_, i) => META.relics[d.id + i]);
 const WAY = { h: 'Health', w: 'Wits', l: 'Looks' }, wayStat = k => k === 's' ? (S.sp2 ? Math.max(S.s, S.s2) : S.s) : S[k], wayName = k => k === 's' ? SP[S.sp2 && S.s2 > S.s ? S.sp2 : S.sp].stat : WAY[k];
 const destOf = id => DEST.find(d => d.id === id), destOpen = d => !d.from || year() >= d.from;
-const setOut = id => act('trip2', () => { const d = destOf(id); S.gold -= d.cost; S.st.trips = (S.st.trips || 0) + 1; const order = [0, 1, 2, 3].sort(() => Math.random() - .5); S.ev = { trip: id, order, step: 0, got: 0, lost: 0, gold: 0 }; return `You set out for ${d.n.replace('The ', 'the ')}.`; });
-const oddsOf = (ev, k) => Math.max(.12, Math.min(.95, .4 + wayStat(k) / 170 - ev.step * .07));
+const setOut = id => act('trip2', () => { const d = destOf(id); S.gold -= d.cost; S.st.trips = (S.st.trips || 0) + 1; const order = [0, 1, 2, 3].sort(() => Math.random() - .5); S.ev = { trip: id, order, step: 0, got: 0, lost: 0, gold: 0, luck: S.flags.luck ? 1 : 0 }; delete S.flags.luck; return `You set out for ${d.n.replace('The ', 'the ')}${petPerk('mount') ? `, with ${petPerk('mount').n}` : ''}.`; });
+const oddsOf = (ev, k) => Math.max(.12, Math.min(.95, .4 + wayStat(k) / 170 - ev.step * .07 + (ev.luck ? .15 : 0) + (petPerk('mount') ? .05 + (petPerk('mount').tr || 0) / 700 : 0)));
 const RELICP = [0, .14, .4, .7, 1];
 function tripView(ev) {
   const d = destOf(ev.trip);

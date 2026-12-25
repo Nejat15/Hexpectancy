@@ -1,6 +1,6 @@
 // Rules. No page code in here, so it can be tested on its own.
 let S = null;                                   // the current life, plain JSON
-let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {}, relics: {} };   // kept between lives
+let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {}, relics: {}, rec: {}, daily: {}, park: null };   // kept between lives
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], between = (a, b) => a + rnd(b - a + 1);
 const chance = p => Math.random() < p, clamp = v => Math.max(0, Math.min(100, Math.round(v)));
 const gold = n => Math.round(n).toLocaleString('en-GB') + ' gold';
@@ -24,14 +24,14 @@ function log(t, c) {
 function rolled(outs) { let t = 0; outs.forEach(o => t += o[0]); let r = Math.random() * t; for (const o of outs) if ((r -= o[0]) < 0) return o; return outs[0]; }
 
 function person(role, sp, age, r) {
-  return { id: S.nid++, n: pick(sp === 'human' ? NAMES.human : NAMES.first), ln: pick(NAMES.last[sp].split(' ')), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' };
+  return { id: S.nid++, n: pick(sp === 'human' ? NAMES.human : NAMES.first), ln: pick(NAMES.last[sp].split(' ')), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
 }
 const living = (...roles) => S.ppl.filter(p => p.alive && roles.includes(p.role));
 const partner = () => living('partner', 'spouse')[0];
 
 function newLife(sp, o = {}) {
   S = {
-    v: 2, sp, sp2: o.sp2 && o.sp2 !== sp ? o.sp2 : '', y0: o.y0 || 2000, s2: between(65, 90), st: {}, clan: null, hl: [], o: {}, biz: [], chal: o.chal || null, line: o.line || 'l' + Date.now().toString(36) + rnd(1e6).toString(36), n: o.n || pick(NAMES.first), ln: o.ln || pick(NAMES.last[sp].split(' ')), pr: o.pr || pick(['she', 'he', 'they']), town: o.town || pick(TOWNS),
+    v: 2, sp, sp2: o.sp2 && o.sp2 !== sp && o.sp2 !== 'human' && sp !== 'human' ? o.sp2 : '', y0: o.y0 || 2000, s2: between(65, 90), st: {}, clan: null, hl: [], o: {}, biz: [], off: 0, tw: {}, bag: {}, pot: {}, cn: null, mayor: null, chal: o.chal || null, line: o.line || 'l' + Date.now().toString(36) + rnd(1e6).toString(36), n: o.n || pick(sp === 'human' ? NAMES.human : NAMES.first), ln: o.ln || pick(NAMES.last[sp].split(' ')), pr: o.pr || pick(['she', 'he', 'they']), town: o.town || pick(TOWNS),
     age: 0, h: between(70, 100), m: between(60, 95), w: between(20, 90), l: between(20, 90), s: between(65, 90), c: between(75, 95), k: 0, gold: 0,
     ppl: [], log: [], used: {}, seen: {}, flags: {}, items: [], job: null, deg: 0, uni: 0, grade: between(45, 75), home: -1, jail: 0, ail: null, ev: null, dead: null, fresh: [], nid: 1, look: rnd(1e6), gen: o.gen || 1
   };
@@ -62,6 +62,9 @@ function fx(str, ctx) {
       else if (k === 'p') living('mother', 'father').forEach(p => p.r = clamp(p.r + v));
       else if (k === 'f') { const f = ctx && ctx.f && S.ppl.find(p => p.id === ctx.f); (f ? [f] : living('friend')).forEach(p => p.r = clamp(p.r + v)); }
       else if (k === 'clan') { if (S.clan) S.clan.st = clamp(S.clan.st + v); }
+      else if (k === 'me') standWith(v);
+      else if (k === 'nb') { const p = ctx && ctx.nb && nbOf(ctx.nb); if (p) p.r = clamp(p.r + v); }
+      else if (k === 'pet') { const p = ctx && ctx.pet && S.ppl.find(p => p.id === ctx.pet); if (p) { p.r = clamp(p.r + v); p.tr = Math.min(100, (p.tr || 0) + Math.max(0, Math.round(v / 2))); } }
       else if (k === 'kid') { const p = ctx && ctx.kid && S.ppl.find(p => p.id === ctx.kid); if (p) p.r = clamp(p.r + v); }
       else if (k === 'riv') { const p = living('rival')[0]; if (p) p.r = clamp(p.r + v); }
       else if (k === 'v') { const p = partner(); if (p) p.r = clamp(p.r + v); }
@@ -69,7 +72,7 @@ function fx(str, ctx) {
       continue;
     }
     const [k, v] = tok.split(':');
-    if (k === 'friend') addFriend();
+    if (k === 'friend') addFriend(); else if (k === 'give') give(v);
     else if (k === 'special') S.s = +v; else if (k === 'special2') S.s2 = +v;
     else if (k === 'cover') S.c = +v;
     else if (k === 'flag') S.flags[v] = S.age || 1;
@@ -81,7 +84,7 @@ function fx(str, ctx) {
 }
 function addFriend() {
   if (living('friend').length > 7) return null;
-  const sp = chance(.45) ? 'human' : pick(Object.keys(SP));
+  const sp = chance(.45) ? 'human' : pick(KINDS);
   const p = person('friend', sp, S.age < 18 ? Math.max(3, S.age + between(-1, 1)) : between(18, Math.round(spanOf(sp) * .6)), between(45, 70) + (line().rep >= 45 ? 8 : 0));
   S.ppl.push(p); log(`You made a friend: ${p.n}, ${art(spName(p.sp))}.`, 'good'); return p;
 }
@@ -90,22 +93,23 @@ const art = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + (/^[A-Z][a-z]+$/.test(w)
 const jobDef = id => JOBS.find(j => j[0] === id);
 const title = () => S.job ? tx(jobDef(S.job.id)[1][S.job.lv]) : '';
 const jobOpen = (j, y = year()) => !j[6] || y >= j[6][0] && y <= (j[6][1] || 9999);
-const pay = () => S.job ? Math.round(jobDef(S.job.id)[2] * [1, 1.6, 2.6, 4.5][S.job.lv] * (1 + S.job.raise)) : 0;
+const pay = () => S.job ? Math.round((KIND[kindTown()][3].includes(S.job.id) ? 1.25 : 1) * jobDef(S.job.id)[2] * [1, 1.6, 2.6, 4.5][S.job.lv] * (1 + S.job.raise)) : 0;
 
 function die(why) { if (S.dead) return; S.dead = { why, ribbon: '' }; S.ev = null; }
 function finish() { // called once per death
   if (S.dead.done) return; S.dead.done = 1;
   const kids = S.ppl.filter(p => p.role === 'child').length, ladder = S.job && S.job.lv === 3;
   if (S.k >= 60) award('saint'); if (S.k <= -50) award('wicked');
-  META.done[S.sp] = 1; if (S.sp2) { META.done[S.sp2] = 1; award('mix'); } if (Object.keys(SP).every(k => META.done[k])) award('all');
+  if (isHuman() && !S.st.turned) award('plain');
+  META.done[S.sp] = 1; if (S.sp2) { META.done[S.sp2] = 1; award('mix'); } if (KINDS.every(k => META.done[k])) award('all');
   S.dead.ribbon = S.clan && S.clan.r > 4 ? 'Clan leader' : S.flags.heist ? 'Master thief' : S.k >= 60 ? 'Suspiciously kind' : S.k <= -50 ? 'Thoroughly rotten' : S.gold >= 1e6 ? 'Hoarder' : ladder || S.flags.top ? 'Top of the ladder' : kids >= 4 ? 'Big family'
     : S.flags.gaol ? 'Repeat offender' : S.age >= spanS() ? 'Outlasted everyone' : S.age < 30 ? 'Brief but vivid' : S.m >= 75 ? 'Content' : S.c < 25 ? 'Badly kept secret' : 'Quietly odd';
   log(`${S.n} ${S.ln} ${S.dead.why}, aged ${S.age}.`, 'end');
   META.graves.unshift({ n: S.n + ' ' + S.ln, sp: S.sp, sp2: S.sp2 || '', o: S.o || {}, y: S.y0, a: S.age, why: S.dead.why, r: S.dead.ribbon, g: Math.round(S.gold), look: S.look });
-  META.graves.length = Math.min(META.graves.length, 40); enterLine();
+  META.graves.length = Math.min(META.graves.length, 40); enterLine(); if (S.daily) endDaily();
 }
 
-function heirs() { const L = r => S.ppl.filter(p => p.role === r && p.alive && SP[p.sp]), c = L('child'); return c.length ? c : L('grandchild'); }   // children first
+function heirs() { if (S.daily) return []; const L = r => S.ppl.filter(p => p.role === r && p.alive && SP[p.sp]), c = L('child'); return c.length ? c : L('grandchild'); }   // children first
 function playHeir(id) {
   const old = S, k = old.ppl.find(p => p.id === id), kids = heirs();
   const share = Math.round(old.gold / Math.max(1, kids.length));
@@ -117,6 +121,7 @@ function playHeir(id) {
   if (sp) S.ppl.push({ ...sp, id: S.nid++, role: grand + 'parent', r: between(55, 85) });
   kids.filter(p => p.id !== id).forEach(p => S.ppl.push({ ...p, id: S.nid++, role: grand ? 'cousin' : 'sibling', r: between(40, 80) }));
   for (const t in k.tw || {}) if (['w', 'h', 's', 'l'].includes(t)) S[t] = clamp(S[t] + k.tw[t]);
+  S.tw = old.tw || {}; S.bag = old.bag || {}; S.pot = old.pot || {};
   S.biz = (old.biz || []).map(b => ({ ...b, rep: clamp(b.rep - 8) }));
   log(`You are ${S.n} ${S.ln}, ${grand ? 'grandchild' : 'child'} of ${old.n}. You inherited ${gold(share)}${S.home >= 0 ? `, the ${SP[S.sp].homes[S.home].toLowerCase()}` : ''} and a lot of unanswered post.`);
   inherit(old); award('heir'); if (S.gen >= 4) award('line'); checkChal();
@@ -126,21 +131,21 @@ function playHeir(id) {
 function ageUp(quiet) {
   if (S.dead || S.ev) return;
   const D = SP[S.sp], D2 = SP[S.sp2]; S.age++; S.used = {}; S.fresh = [];
-  const st = stageOf(S.age, S.sp, S.sp2), old = stageOf(S.age - 1, S.sp, S.sp2);
+  const st = stageNow(), old = stageOf(body() - 1, S.sp, S.sp2);
   S.log.push({ a: S.age, l: [] });
   if (era() !== eraOf(year() - 1)) { const E = ERAS[era()]; S.st.eras = (S.st.eras || 0) + 1; log(`${E[1]} has begun. ${E[2]}`, 'end'); if (S.st.eras >= 2) award('eras'); }
   if (NEWS[year()] && S.age > 3) log(NEWS[year()]);
-  if (S.age === 6) log(`You started school in ${S.town}, among humans. Rule one: blend in.`);
+  if (S.age === 6) log(isHuman() ? `You started school in ${S.town}. Two of the other children have tails. Nobody has said anything, so nor have you.` : `You started school in ${S.town}, among humans. Rule one: blend in.`);
   if (S.age === 18) { log(D.adult); log(S.grade >= 75 ? 'You left school with excellent marks.' : S.grade >= 45 ? 'You left school with respectable marks.' : 'You left school with a certificate for attendance.'); }
-  if (st === 4 && old === 3) log('You are officially an elder. People have started asking you about the old days.');
+  if (st === 4 && old === 3 && S.age > 25) log('You are officially an elder. People have started asking you about the old days.');
 
   // body and secrets
   const drain = d => (quiet ? d * .25 : d * (.7 + Math.random() * .6)) * (S.sp2 ? .75 : 1);
   if (S.age >= 9) { S.s = clamp(S.s - drain(D.drain)); if (D2) S.s2 = clamp(S.s2 - drain(D2.drain)); }
   S.c = clamp(S.c + (S.items.includes('cloak') ? 3 : 0) + (S.age < 18 ? 1 : 0) - (S.age > 25 && spanS() > 150 ? 1.6 : S.age > 17 ? .6 : 0) * (quiet ? .7 : 1) - (S.job ? jobDef(S.job.id)[3] * .8 : 0));
-  if (S.age > 30 && S.c < 35 && chance(.4)) log(spanS() > 150 ? 'People have noticed that you never look any older. Consider moving town.' : 'People have started to talk about you. Consider moving town.', 'bad');
+  if (S.age > 30 && S.c < 35 && chance(.4)) log(spanS() > 150 ? 'People have noticed that you never look any older. Consider moving town.' : isHuman() ? 'Things in the dark have started to talk about you. Consider moving town.' : 'People have started to talk about you. Consider moving town.', 'bad');
   S.m = clamp(S.m + (55 - S.m) * .08 + (S.home > 0 ? S.home : 0));
-  const old01 = S.age / spanS();
+  const old01 = body() / spanS();
   if (old01 > .7) { if (chance(quiet ? .5 : .6)) S.h = clamp(S.h - 1); if (chance(.12)) S.l = clamp(S.l - 1); } else if (S.h < 80) S.h = clamp(S.h + 2);
   if (S.ail) {
     S.h = clamp(S.h - (S.age < 13 ? 1 : 6)); S.m = clamp(S.m - 4); S.ail.y++;
@@ -165,7 +170,8 @@ function ageUp(quiet) {
   // people
   for (const p of S.ppl) {
     if (!p.alive) continue; p.a++;
-    const x = p.a / spanP(p);
+    const x = p.a / (p.role === 'pet' ? petSpan(p) : spanP(p));
+    if (p.role === 'pet' && x > .9 && [p.kind, p.kind2].includes('phoenix')) { p.a = 0; p.r = clamp(p.r + 10); log(`${p.n} caught fire, politely, and climbed out of the ashes as a chick. It wants feeding.`, 'good'); continue; }
     if (x > .8 && chance(Math.pow((x - .8) / .4, 2) * .5 + .01)) {
       p.alive = false; const close = p.r > 40 && !/ex|friend/.test(p.role);
       if (p.role === 'rival') { log(`Your rival ${p.n} has died, aged ${p.a}. You had a speech ready. You find that you do not want to give it.`, 'bad'); S.m = clamp(S.m - 14); award('outlive'); continue; }
@@ -180,7 +186,7 @@ function ageUp(quiet) {
   S.ppl = S.ppl.filter(p => !p.gone);
   if (S.age < 12 && living('mother', 'father').length === 2 && S.ppl.filter(p => p.role === 'sibling').length < 3 && chance(.07)) { const p = person('sibling', S.sp, 0, 50); p.ln = S.ln; p.sp2 = S.sp2; S.ppl.push(p); log(`You have a new sibling: ${p.n}.`); }
 
-  rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
+  rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); townYear(quiet); councilYear(); petYear(quiet); if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
 
   if (S.age >= 100) award('old'); if (S.age >= 300) award('ancient'); if (S.gold >= 1e6) award('rich');
 
@@ -196,7 +202,7 @@ function ageUp(quiet) {
   if (S.h <= 0) return die(S.ail ? `succumbed to ${S.ail.n}` : 'came to an end after one scrape too many');
   if (S.c <= 0 && !S.jail) {
     if (S.age < 16) { const from = S.town; fx('moved'); S.st.moves--; S.c = 65; if (!line().ban.includes(from)) line().ban.push(from); S.ppl = S.ppl.filter(p => p.role !== 'friend'); log('People were talking, so your family packed up overnight. You left your friends behind.', 'bad'); S.m = clamp(S.m - 12); }
-    else { S.st.hunters = (S.st.hunters || 0) + 1; S.ev = { hunter: 1, n: pick(NAMES.human) + ' ' + pick(['Van der Post', 'Stakeham', 'Purewell', 'Silverton']) }; return; }
+    else { S.st.hunters = (S.st.hunters || 0) + 1; S.ev = { hunter: 1, n: isHuman() ? pick(NAMES.first) : pick(NAMES.human) + ' ' + pick(['Van der Post', 'Stakeham', 'Purewell', 'Silverton']) }; return; }
   }
   if (quiet || S.jail) return;
   if (chance(.78)) S.ev = drawEvent(); if (!S.ev && !S.log[S.log.length - 1].l.length) log(pick(era() === 4 && chance(.5) ? PASS_FUTURE : PASS));
@@ -218,39 +224,40 @@ function mend() { // a save from an earlier version
   else if (S.ev && !S.ev.hunter) { if (typeof S.ev.i === 'number') S.ev = EV[S.ev.i] ? { ...S.ev, i: evKey(EV[S.ev.i][3]) } : null; else if (!Object.hasOwn(EVID, S.ev.i)) S.ev = null; }
   S.items = S.items.filter(i => ITEMS.some(x => x[0] === i)); if (S.job && !jobDef(S.job.id)) S.job = null;
   if (!S.y0) S.y0 = new Date().getFullYear() - S.age;                   // from before there were years
-  for (const [k, v] of Object.entries({ sp2: '', s2: 75, st: {}, clan: null, hl: [], o: {}, chal: null, biz: [] })) if (S[k] === undefined || S[k] === null && v !== null) S[k] = v;
+  for (const [k, v] of Object.entries({ sp2: '', s2: 75, st: {}, clan: null, hl: [], o: {}, chal: null, biz: [], off: 0, tw: {}, bag: {}, pot: {}, cn: null, mayor: null })) if (S[k] === undefined || S[k] === null && v !== null) S[k] = v;
   if (!S.line) S.line = 'l' + Date.now().toString(36) + rnd(1e6).toString(36);
+  for (const p of S.ppl) if (p.role === 'pet' && !BEAST[p.kind]) { p.kind = 'own'; p.tr = p.tr || 0; }
   if (S.job && !S.st.jobs) S.st.jobs = 1; if (S.chal && !chal(S.chal)) S.chal = null; if (S.sp2 && !SP[S.sp2]) S.sp2 = '';
 }
-function mendMeta() { for (const k of ['ach', 'done', 'lines', 'chal', 'relics']) if (!META[k] || typeof META[k] !== 'object') META[k] = {}; if (!Array.isArray(META.graves)) META.graves = []; }
+function mendMeta() { for (const k of ['ach', 'done', 'lines', 'chal', 'relics', 'rec', 'daily']) if (!META[k] || typeof META[k] !== 'object') META[k] = {}; if (!Array.isArray(META.graves)) META.graves = []; }
 function drawEvent() {
   const fr = living('friend'), riv = rival(), Y = year(), love = partner(), kids = e => S.ppl.filter(p => p.alive && p.role === 'child' && p.a >= e[5].kid[0] && p.a <= e[5].kid[1]);
   const pool = [];
   EV.forEach((e, i) => {
-    if (e[0] !== '*' && e[0] !== S.sp && e[0] !== S.sp2) return; if (S.age < e[1] || S.age > e[2]) return;
+    if (e[0] === '*' ? isHuman() : e[0] !== '+' && e[0] !== S.sp && e[0] !== S.sp2) return; if (S.age < e[1] || S.age > e[2]) return;
     const seen = S.seen[evKey(e[3])]; if (seen && (S.age < 18 || S.age - seen < 45)) return;
-    if (NEEDS[i].f && !fr.length || NEEDS[i].r && !riv || NEEDS[i].v && !love || e[5] && e[5].kid && !kids(e).length) return; const X = e[5] || {}; if (X.from && Y < X.from || X.to && Y > X.to || X.clan != null && (!S.clan || S.clan.r < X.clan)) return;
+    if (NEEDS[i].f && !fr.length || NEEDS[i].r && !riv || NEEDS[i].v && !love || e[5] && e[5].kid && !kids(e).length) return; const X = e[5] || {}; if (X.from && Y < X.from || X.to && Y > X.to || X.clan != null && (!S.clan || S.clan.r < X.clan) || X.town && X.town !== kindTown() || X.pet && !pets().length || X.cn && !(S.cn && canSit()) || X.mayor && !S.mayor) return;
     const back = e[5] && e[5].if, since = back && S.age - S.flags[back]; if (back && (seen || !(since >= 8) || since > 50 && !e[5].ever)) return; // something you did long ago, once per life
-    const w = back ? 6 : (e[0] === '*' ? 1 : 2.2) * (seen ? .2 : 1); for (let n = 0; n < w * 5; n++) pool.push(i);     // new ones first
+    const w = back ? 6 : (e[0] === '*' || e[0] === '+' ? X.town || X.nb || X.pet || X.kid || X.mayor || X.cn ? 1.5 : 1 : 2.2) * (seen ? .2 : 1); for (let n = 0; n < w * 5; n++) pool.push(i);     // new ones first
   });
   if (!pool.length) return null;
   const i = evKey(EV[pick(pool)][3]); S.seen[i] = S.age; const mark = EV[EVID[i]][5]; if (mark && mark.if) delete S.flags[mark.if];
-  const f = fr.length ? pick(fr) : null, kid = mark && mark.kid ? pick(kids(EV[EVID[i]])) : null;
-  return { i, f: f && f.id, fn: f && f.n, rn: riv ? riv.n : '', ln: love ? love.n : '', kid: kid && kid.id, kn: kid ? kid.n : '', ka: kid ? kid.a : '' };
+  let kid2 = null; const f = fr.length ? pick(fr) : null, kid = mark && mark.kid ? pick(kids(EV[EVID[i]])) : null;
+  return { i, f: f && f.id, fn: f && f.n, rn: riv ? riv.n : '', ln: love ? love.n : '', kid: kid && kid.id, kn: kid ? kid.n : '', nb: mark && mark.nb, pet: mark && mark.pet && (kid2 = pick(pets())).id, pn: kid2 && kid2.n, ka: kid ? kid.a : '' };
 }
-const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace(/\{rival\}/g, ev.rn || 'your rival').replace(/\{love\}/g, ev.ln || 'your love').replace(/\{child\}/g, ev.kn || 'your child').replace(/\{age\}/g, ev.ka).replace(/\{town\}/g, S.town));
+const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace(/\{rival\}/g, ev.rn || 'your rival').replace(/\{love\}/g, ev.ln || 'your love').replace(/\{child\}/g, ev.kn || 'your child').replace(/\{age\}/g, ev.ka).replace(/\{pet\}/g, ev.pn || 'your pet').replace(/\{(baker|vicar|widow|landlord|constable)\}/g, (m, k) => nbOf(k === 'vicar' ? 'priest' : k).n).replace(/\{town\}/g, S.town));
 const fillIn = t => fill(t, { rn: (rival() || {}).n });
 function eventView() {
   const ev = S.ev;
   if (ev.trip) return tripView(ev);
-  if (ev.hunter) return { t: `Too many people have noticed you. ${ev.n}, ${HUNTERS[era()]}, has tracked you to ${S.town}, and is standing in your kitchen.`, c: hunterChoices().map(c => c[0]), danger: 1 };
+  if (ev.hunter) return { t: `${isHuman() ? `Something has noticed you noticing. ${ev.n}, ${FOES[ev.n.length % FOES.length]}, is standing in your kitchen.` : `Too many people have noticed you. ${ev.n}, ${HUNTERS[era()]}, has tracked you to ${S.town}, and is standing in your kitchen.`}`, c: hunterChoices().map(c => c[0]), danger: 1 };
   const e = EV[EVID[ev.i]]; return { t: fill(e[3], ev), c: e[4].map(c => fill(c[0], ev)) };
 }
 function hunterChoices() {
   const power = S.sp2 ? Math.max(S.s, S.s2) : S.s, p = .35 + S.h / 400 + power / 400, bribe = Math.max(2000, Math.round(S.gold * .3 / 100) * 100);
-  const L = [['Fight', w => (w == null ? chance(p) : w) ? ['It was close, and the kitchen will never be the same. The hunter ran.', 'h-18 cover:45 m+6', 1] : ['You were outmatched.', 'h-70 cover:40']],
+  const L = [['Fight', w => (w == null ? chance(p) : w) ? ['It was close, and the kitchen will never be the same. ' + (isHuman() ? 'It left by the wall.' : 'The hunter ran.'), 'h-18 cover:45 m+6', 1] : ['You were outmatched.', 'h-70 cover:40']],
     ['Leave everything and run', () => ['You left with one bag. New town, new name on the door.', 'fired moved cover:60 m-12', 1]],
-    ['Talk', () => chance(.3 + S.w / 220 + S.k / 400) ? ['You talked until sunrise. They had doubts already. They put the weapon down.', 'cover:55 k+6 m+8', 1] : ['They had heard that speech before.', 'h-55 cover:40']]];
+    ['Talk', () => chance(.3 + S.w / 220 + S.k / 400) ? ['You talked until sunrise. ' + (isHuman() ? 'It had been lonely, more than anything.' : 'They had doubts already. They put the weapon down.'), 'cover:55 k+6 m+8', 1] : ['They had heard that speech before.', 'h-55 cover:40']]];
   if (S.gold >= bribe) L.push([`Pay them off (${gold(bribe)})`, () => ['Everyone has a price, and theirs came with a receipt.', `$-${bribe} cover:50`, 1]]);
   return L;
 }
@@ -259,13 +266,13 @@ function choose(ci, won) { // won: how a mini-game went, or nothing for a roll o
   if (won) award('skill');
   if (ev.trip) { text = tripChoose(ev, ci); if (text) log(text); if (S.h <= 0) { S.ev = null; die(`was last seen going deeper into ${destOf(ev.trip).n.replace('The ', 'the ')}`); } }
   else if (ev.hunter) {
-    const from = S.town, [t, e, ok] = hunterChoices()[ci][1](won); text = t; log(`The hunter ${ev.n} found you.`, 'bad'); log(t);
+    const from = S.town, [t, e, ok] = hunterChoices()[ci][1](won); text = t; log(isHuman() ? `${ev.n} came for you.` : `The hunter ${ev.n} found you.`, 'bad'); log(t);
     fx(e); if (S.town !== from && !line().ban.includes(from)) { line().ban.push(from); log(`The ${S.ln}s are no longer welcome in ${from}.`); }
-    if (S.h <= 0) { if (S.items.includes('amulet')) { S.items = S.items.filter(i => i !== 'amulet'); S.h = 20; log('Your amulet cracked in half, and you didn’t.', 'good'); text += ' Your amulet took the worst of it and broke.'; award('hunter'); } else die('was brought down by the hunter ' + ev.n); }
+    if (S.h <= 0) { if (S.items.includes('amulet')) { S.items = S.items.filter(i => i !== 'amulet'); S.h = 20; log('Your amulet cracked in half, and you didn’t.', 'good'); text += ' Your amulet took the worst of it and broke.'; award('hunter'); } else die(isHuman() ? `was last seen talking to ${FOES[ev.n.length % FOES.length]}` : 'was brought down by the hunter ' + ev.n); }
     else award('hunter');
   } else {
     const e = EV[EVID[ev.i]], [, t, f] = rolled(e[4][ci][1]); text = fill(t, ev);
-    log(fill(e[3], ev)); log(text); fx(f, { f: ev.f, kid: ev.kid, alt: e[0] === S.sp2 }); if (S.h <= 0) die('came to an unlikely end');
+    log(fill(e[3], ev)); log(text); fx(f, { f: ev.f, kid: ev.kid, nb: ev.nb, pet: ev.pet, alt: e[0] === S.sp2 }); if (S.h <= 0) die('came to an unlikely end');
   }
   if (!S.dead) checkChal();
   return { t: text, d: diff(before) };
@@ -327,10 +334,10 @@ const buyItem = id => act('', () => { const it = ITEMS.find(x => x[0] === id); S
 // ---- people. Romance only between adults
 const findLove = () => act('love', () => {
   if (chance(.2)) { fx('m-4'); return 'You went on six bad dates. One was with a coat stand.'; }
-  const sp = chance(.5) ? 'human' : chance(.4) ? S.sp : pick(Object.keys(SP));
-  const x = S.age / spanS(), a = Math.max(18, Math.min(Math.round(spanOf(sp) * .7), Math.round(spanOf(sp) * x) + between(-3, 5)));
+  const sp = chance(.5) ? 'human' : chance(.4) ? S.sp : pick(KINDS);
+  const x = body() / spanS(), a = Math.max(18, Math.min(Math.round(spanOf(sp) * .7), Math.round(spanOf(sp) * x) + between(-3, 5)));
   const p = person('partner', sp, a, between(45, 65) + Math.round(S.l / 10)); S.ppl.push(p); fx('m+12');
-  return `You started seeing ${p.n}, ${art(spName(sp))} aged ${a}.${sp === 'human' ? ' They don’t know what you are.' : ''}`;
+  return `You started seeing ${p.n}, ${art(spName(sp))} aged ${a}.${sp === 'human' && !isHuman() ? ' They don’t know what you are.' : ''}`;
 });
 const rel = (id, what) => {
   const p = S.ppl.find(q => q.id === id), N = p.n;
@@ -339,6 +346,9 @@ const rel = (id, what) => {
     switch (what) {
       case 'time': add(between(7, 14)); fx('m+4'); return p.role === 'pet' ? `You spent time with ${N}. It judged you warmly.` : pick([`You and ${N} talked all night.`, `You took ${N} to see the old bridge. It behaved.`, `You and ${N} cooked. The {fire brigade|neighbours} were lovely.`]);
       case 'gift': S.gold -= 250; add(between(8, 18)); return pick([`You gave ${N} a jar of bottled thunder.`, `You gave ${N} a ring that whispers. They love it.`, `You gave ${N} socks. Enchanted, but socks.`]);
+      case 'train': case 'show': return petAct[what](p);
+      case 'breed': return petAct.breed(p, pets().find(q => q !== p && grown(q) && q.r >= 50));
+      case 'beturned': { const k = p.sp; if (p.r < 50 || chance(.15)) { p.r = clamp(p.r - 4); return `${N} looked at you for a long time. “Not yet,” they said. “Have your summer first.”`; } become(k, clampPart()); p.r = clamp(p.r + 14); fx('m+14'); return `${N} asked you three times if you were sure. You are ${art(spName(k))} now. The night has got a great deal louder.`; }
       case 'teach': case 'spoil': return familyAct[what](p);
       case 'tease': case 'trip': case 'duel': case 'peace': return rivalAct[what](p);
       case 'argue': add(-between(10, 22)); fx('m-3'); return `You argued with ${N} about something that happened in ${between(1, 9)}00 BC.`;
@@ -356,7 +366,7 @@ const rel = (id, what) => {
       case 'split': p.role = 'ex'; p.r = 20; fx('m-8'); return `You and ${N} parted ways.`;
       case 'baby': {
         if (!chance(.7)) return `You and ${N} hoped for a child this year. Not this time.`;
-        const mine = pick([S.sp, S.sp2 || S.sp]), theirs = p.sp === 'human' ? mine : p.sp2 ? pick([p.sp, p.sp2]) : p.sp, mix = mine !== theirs && chance(.5), one = chance(.6) ? mine : theirs;
+        const mine = pick([S.sp, S.sp2 || S.sp]), theirs = p.sp === 'human' ? (chance(.15) ? 'human' : mine) : p.sp2 ? pick([p.sp, p.sp2]) : p.sp, mix = mine !== theirs && mine !== 'human' && theirs !== 'human' && chance(.5), one = chance(.6) ? mine : theirs;
         const c = person('child', mix ? mine : one, 0, 80); c.ln = S.ln; if (mix) c.sp2 = theirs; S.ppl.push(c); fx('m+16');
         if (S.ppl.filter(q => q.role === 'child').length >= 4) award('family');
         return `You and ${N} welcomed a child: ${c.n}, ${mix ? kindOf(c) : art(spName(c.sp))}.`;
@@ -368,7 +378,7 @@ function relActions(p) {
   if (!p.alive || p.role === 'ex') return [];
   if (p.role === 'rival') return S.age < 9 ? [] : [['peace', 'Make an effort'], ['tease', 'Be cutting'], ['trip', 'Ruin their evening'], ...(S.age >= 18 ? [['duel', 'Duel at dawn']] : [])];
   const A = [['time', 'Spend time together']]; const adult = S.age >= 18 && p.a >= 18;
-  if (p.role === 'pet') return A;
+  if (p.role === 'pet') { A.push(['train', 'Train']); if (grown(p) && S.age >= 8) A.push(['show', 'Enter in a show']); const q = pets().find(q => q !== p && grown(q) && q.r >= 50); if (q && grown(p) && p.r >= 50 && pets().length < 6) A.push(['breed', `Introduce to ${q.n}`]); return A; }
   A.push(['gift', 'Give a gift (250 gold)', S.gold < 250]);
   if (S.age >= 18 && p.role === 'child' && p.a >= 3 && p.a < 18) A.push(['teach', 'Teach them something']);
   if (p.role === 'grandchild' && p.a < 18) A.push(['spoil', 'Spoil them (500 gold)', S.gold < 500]);
@@ -376,8 +386,9 @@ function relActions(p) {
   if (!p.knows && S.age >= 13) A.push(['tell', 'Tell them what you are']);
   if (adult && /partner|spouse/.test(p.role)) {
     if (p.sp === 'human' && p.knows && /vampire|werewolf|zombie/.test(S.sp)) A.push(['turn', 'Offer to turn them']);
+    if (isHuman() && /vampire|werewolf|zombie/.test(p.sp)) A.push(['beturned', `Ask to become ${art(spName(p.sp))}`]);
     if (p.role === 'partner') A.push(['propose', 'Propose']);
-    if (p.a < spanP(p) * .55 && S.age < spanS() * .6 && S.ppl.filter(q => q.role === 'child' && q.alive).length < 6) A.push(['baby', 'Try for a child']);
+    if (p.a < spanP(p) * .55 && body() < spanS() * .6 && S.ppl.filter(q => q.role === 'child' && q.alive).length < 6) A.push(['baby', 'Try for a child']);
     A.push(['split', p.role === 'spouse' ? 'Divorce' : 'Break up']);
   }
   A.push(['argue', 'Start an argument']);

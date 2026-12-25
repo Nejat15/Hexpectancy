@@ -54,7 +54,7 @@ const DEEDS = [ // while you're on bad terms
 const THAW = ['{rival} sent soup when you were ill. There was a note: “This changes nothing.”', '{rival} heard somebody else insult you, and was furious. “That’s my job,” they said.', 'You and {rival} got stuck in a doorway, both being polite. It was terrible.', '{rival} left your favourite chair free, and denied it.'];
 function rivalYear(quiet) {
   const p = rival();
-  if (!p) { if (!S.flags.riv && S.age >= 9 && S.age < spanS() * .5 && !quiet && chance(.25)) meetRival(); return; }
+  if (!p) { if (!S.flags.riv && S.age >= 9 && body() < spanS() * .5 && !quiet && chance(.25)) meetRival(); return; }
   if (S.age < 9 || quiet || !chance(.2)) return;
   if (p.r > 45) { log(fillIn(pick(THAW))); p.r = clamp(p.r + 5); } else { const d = pick(DEEDS); log(fillIn(d[0])); fx(d[1]); }
 }

@@ -1,5 +1,5 @@
 // Shows that every challenge can really be won, by playing each one carefully until it is
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'events.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const lost = new Function(src + `
 const lost = [];
 const gain = (f, tok) => { const t = f.split(' ').find(x => x.startsWith(tok + '+') || x.startsWith(tok + '-')); return t ? +t.slice(tok.length) : 0; };
@@ -21,7 +21,7 @@ function year1(id) {
   if (id === 'bank' && S.age >= 25) crime(3, true);
 }
 for (const c of CHAL) { let won = 0, tries = 0; while (!won && tries++ < 400) {
-  const need = c[3], keys = Object.keys(SP), a = need.sp || (need.y0 ? pick(['dragon', 'gargoyle', 'mummy']) : pick(keys)); newLife(a, { y0: need.y0 || pick(STARTS), sp2: need.half ? pick(keys.filter(k => k !== a)) : '', chal: c[0] });
+  const need = c[3], keys = KINDS, a = need.sp || (need.y0 ? pick(['dragon', 'gargoyle', 'mummy']) : pick(keys)); newLife(a, { y0: need.y0 || pick(STARTS), sp2: need.half ? pick(keys.filter(k => k !== a)) : '', chal: c[0] });
   for (let g = 0; g < 6 && S.chal; g++) { let n = 0; while (!S.dead && S.chal && n++ < 1200) { year1(c[0]); if (S.dead || !S.chal) break; ageUp(); if (S.ev) { let i = 0; const v = eventView(); if (!S.ev.hunter) { const e = EV[EVID[S.ev.i]]; i = e[4].map((x, j) => [j, x[1].some(o => /moved|k-|jail/.test(o[2])) ? 1 : 0]).sort((x, y) => x[1] - y[1])[0][0]; } choose(i, S.ev.hunter ? true : undefined); } } if (S.dead) { finish(); if (S.chal && heirs().length) playHeir(heirs()[0].id); else break; } }
   won = META.chal[c[0]]; } if (won) console.log('won   ' + c[1].padEnd(24) + ' on try ' + tries); else lost.push(c[1]); }
 return lost;`)();

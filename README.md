@@ -2,13 +2,18 @@
 
 A life sim where you are born, grow up and make poor decisions. You just happen to be a monster while you do it.
 
-Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, gargoyle, siren or mummy, or half of two, and live one year at a time. Go to school, find work, make friends, fall in love, commit the odd crime, and try to pass as human.
+Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, gargoyle, siren or mummy, or half of two, or plain human, and live one year at a time. Go to school, find work, make friends, fall in love, commit the odd crime, and try to pass as human.
 
 - **Your own stat.** Every creature has one that drains each year: Blood for vampires, Fire for dragons, Freshness for zombies. Top it up with that creature's powers. Half-and-halfs have two.
 - **Cover.** This is how well you pass as human. If it runs out, a hunter comes.
 - **The centuries.** Be born anywhere from 1400 to 2000 and live through what follows. Jobs, events and hunters change with the times.
 - **Lifespans.** A werewolf gets about 84 years, a mummy about 1,000.
 - **Families.** Have children and you can carry on as one of them when you die. Heirlooms, grudges and reputations are passed down, and the whole family is kept in a tree.
+- **Living towns.** Fourteen towns of seven kinds, drawn as maps you can walk around. Neighbours remember you, and the place changes with the centuries. You can end up mayor, or the reason nobody goes out after dark.
+- **The Night Council.** Twelve clans, one table. Vote on the law, make allies, and take the High Seat.
+- **Magic and beasts.** Discover 16 recipes, and raise, train and breed 14 kinds of beast.
+- **Changing sides.** A creature can become human, and a human can become a creature.
+- **Today's life.** The same creature, year and goal for everybody, once a day, with a result to share.
 - **Family life.** Marry, raise children, teach them what you know, and spoil the grandchildren.
 - **Expeditions.** Go deeper or go home. The 24 relics you can find are kept for good.
 - **Businesses.** Open a bar, a theatre or a bank, build it up to five stars, and pass it on.
@@ -47,9 +52,14 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `more.js` | Zombies, gargoyles, sirens and mummies, laid out as in `data.js` |
 | `saga.js` | Clans, rivals, families, heirlooms and challenges |
 | `ventures.js` | Expeditions, relics, businesses and family life |
+| `human.js` | Being human, and changing sides |
+| `town.js`, `council.js` | Towns, neighbours, the mayor's chair, the Night Council |
+| `craft.js` | Ingredients, recipes and beasts |
+| `daily.js` | Today's life |
+| `events.js` | The big pack of events, one to a line |
 | `engine.js` | The rules, without any drawing |
 | `art.js` | The portraits and scenes, drawn as SVG |
-| `places.js` | Pictures of the expeditions and relics |
+| `places.js` | Pictures of expeditions, relics, towns and beasts |
 | `sound.js` | A tune for each creature, written as notes and played by small synths |
 | `games.js` | The fight, the escape and the safe |
 | `ui.js` | Screens, saving, installing and save codes |
@@ -62,7 +72,7 @@ npm start        # optional, tries your changes at http://localhost:8000
 
 ### Adding an event
 
-Events are the list called `EV` in `data.js`. Each one has a creature (or `'*'` for everyone), the youngest and oldest age it can happen, the text, and the choices. Every choice has one or more outcomes: how likely it is, what happens, and what it changes. The short codes for changes are explained at the top of the file.
+The quickest way is a new line in `events.js`; the layout is explained at the top of that file. Older events are in the list called `EV` in `data.js`, where each one has a creature (or `'*'` for everyone), the youngest and oldest age it can happen, the text, and the choices. Every choice has one or more outcomes: how likely it is, what happens, and what it changes. The short codes for changes are explained at the top of the file.
 
 A choice can also come back years later: give its outcome a mark such as `flag:glow`, then end the later event with `{ if: 'glow' }`.
 

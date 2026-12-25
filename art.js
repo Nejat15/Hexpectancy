@@ -5,7 +5,8 @@ const HEAD = 'M148 138c0-40 22-62 52-62s52 22 52 62c0 38-26 68-52 68s-52-30-52-6
 const SKY = {
   vampire: ['#2b0716', '#c9485f', '#ffe6d6'], werewolf: ['#2b2340', '#e58f4d', '#fff0c9'], witch: ['#240f42', '#bb6fce', '#f6ffd2'], ghost: ['#0f3641', '#86c9c4', '#fffbe0'],
   fae: ['#0b3a2a', '#9ad68c', '#fff3f8'], mer: ['#052a4b', '#48b3cb', '#d9f7ff'], demon: ['#330404', '#ff9130', '#ffd36b'], dragon: ['#4a2b00', '#f5c75a', '#fff8df'],
-  zombie: ['#2a2f14', '#b9b65c', '#fbf6cf'], gargoyle: ['#1c2431', '#93a4bc', '#fff3d0'], siren: ['#3f0f33', '#ff9d7a', '#ffeac6'], mummy: ['#1b2266', '#f0a04a', '#fff0c4']
+  zombie: ['#2a2f14', '#b9b65c', '#fbf6cf'], gargoyle: ['#1c2431', '#93a4bc', '#fff3d0'], siren: ['#3f0f33', '#ff9d7a', '#ffeac6'], mummy: ['#1b2266', '#f0a04a', '#fff0c4'],
+  human: ['#274b73', '#f2c9a0', '#fff6e0']
 };
 const LAND = {
   vampire: () => `<path d="M0 220q60-40 130-16t140-20 130 10v106H0z" fill="#8a2440"/><path d="M14 300V170l10-24 10 24v26h16v-14h8v14h8v-14h8v14h12v-70l14-34 14 34v70h10v104z" fill="#3a0a1c"/><path d="M310 300v-96l12-30 12 30v18h20v-44l14-34 14 34v122z" fill="#4d1024"/><g fill="#ffd98c"><path d="M94 150a5 6 0 0 1 10 0v12H94zM22 184a3 4 0 0 1 6 0v9h-6zM364 196a4 5 0 0 1 8 0v11h-8z"/></g><path d="M262 60q8-9 14 0 6-9 14 0-7-1-9 5-5-4-10 0-2-6-9-5zM296 92q5-6 9 0 4-6 9 0-5-1-6 3-3-2-6 0-1-4-6-3z" fill="#2b0716"/>`,
@@ -23,6 +24,7 @@ Object.assign(LAND, {
   siren: () => `<path d="M0 226h400v74H0z" fill="#8c2f6b"/><path d="M0 236q30-8 60 0t60 0 60 0 60 0 60 0 60 0 60 0v64H0z" fill="#742256"/><path d="M-10 300l10-120 34-22 20 40 26 20 14 82z" fill="#3d0f33"/><path d="M320 236l66 0-10 18h-44z" fill="#3d0f33"/><path d="M352 234l-8-62M352 234l6-62" stroke="#3d0f33" stroke-width="4"/><path d="M344 178q-26 16-20 46l24 4zM358 176q22 18 18 46l-16 4z" fill="#ffe3c8"/>`,
   mummy: () => `<path d="M0 244l74-104 74 104zM250 244l84-126 90 126z" fill="#d98a35"/><path d="M74 140l74 104h-54zM334 118l90 126h-66z" fill="#b56a22"/><path d="M0 244q100-24 200-6t200-6v68H0z" fill="#e8b563"/><path d="M0 272q90-20 190-4t210-8v40H0z" fill="#cf9440"/><path d="M30 300q8-50-2-92" fill="none" stroke="#5a3514" stroke-width="7"/><g fill="none" stroke="#3f6b34" stroke-width="8" stroke-linecap="round"><path d="M28 208q-22-12-36 6M28 208q-10-24-30-20M28 208q8-24 30-16M28 208q24-8 34 12"/></g>`
 });
+LAND.human = () => `<path d="M0 232q100-22 220-6t180-8v82H0z" fill="#8a6f6a"/><path d="M10 300v-84l34-26 34 26v84zM322 300v-96l34-28 34 28v96z" fill="#4a3a48"/><path d="M30 226h12v14H30zM50 226h12v14H50zM344 214h12v16h-12zM364 214h12v16h-12z" fill="#ffe08a"/><path d="M36 300v-34h18v34zM346 300v-36h20v36z" fill="#2e2330"/><path d="M96 300v-22h34M96 288h34M104 278v22M120 278v22" stroke="#4a3a48" stroke-width="5" fill="none"/><path d="M376 206l3-9 5 5 5-5 3 9q-8 8-16 0z" fill="#1d1420"/>`;
 // a skyline behind it all, for the age you live in
 const TOWN = [
   '<path d="M96 236v-30l16-14 16 14v30zM134 236v-22l12-12 12 12v22zM236 236v-46l8-22 8 22v46zM252 236v-26h28v26z"/>',
@@ -34,7 +36,7 @@ const TOWN = [
 // the wardrobe
 const HAIR = ['#17090f', '#5a3418', '#d9602a', '#e2b84c', '#dcd8e2', '#ff7fae', '#3fb8a8', '#7a4fc0'];
 const WEAR = [['#26202c', '#17121c'], ['#a3203a', '#74142a'], ['#2c5fa8', '#1d4379'], ['#2f8a4e', '#20653a'], ['#d9a021', '#a87710'], ['#6b3fa0', '#4b2a75'], ['#e8dccb', '#c4b49c'], ['#e2669a', '#b1446f']];
-const CUTS = ['As it grows', 'Long', 'Curls', 'Bun'], HAIRY = ['vampire', 'witch', 'fae', 'mer', 'demon', 'siren', 'zombie'];
+const CUTS = ['As it grows', 'Long', 'Curls', 'Bun'], HAIRY = ['human', 'vampire', 'witch', 'fae', 'mer', 'demon', 'siren', 'zombie'];
 const ACCS = ['Nothing', 'Glasses', 'Monocle', 'Eyepatch', 'Scarf', 'Flower', 'Earrings', 'Small crown', 'Bow', 'Moustache', 'Dark glasses', 'Freckles'];
 function accessory(n, sp, red) {
   const y = { werewolf: 129, dragon: 135, ghost: 146, gargoyle: 137 }[sp] || 143, top = { ghost: 78, werewolf: 72, gargoyle: 78, witch: 26 }[sp] || 76, side = { ghost: 74, werewolf: 52, dragon: 56, gargoyle: 60 }[sp] || 50, neck = { dragon: 224, ghost: 226, gargoyle: 226 }[sp] || 222, mouth = { werewolf: 168, dragon: 184, ghost: 170, gargoyle: 172 }[sp] || 172;
@@ -134,6 +136,10 @@ function drawScene(sp, stage, seed = 0, box = '0 0 400 300', o = {}) {
     back = `<path d="M150 266C84 254 40 206 22 132q34 12 50 30-8-26-6-48 48 36 72 76zM250 266c66-12 110-60 128-134q-34 12-50 30 8-26 6-48-48 36-72 76z" fill="${fd}"/><path d="M154 270C100 250 66 214 48 164q30 14 44 30-4-20 0-36 34 30 52 60zM246 270c54-20 88-56 106-106q-30 14-44 30 4-20 0-36-34 30-52 60z" fill="${fe}"/><path d="M148 112c-26 30-28 80-14 126h132c14-46 12-96-14-126z" fill="${hair}"/>`;
     body = neck(skin) + (stage < 3 ? coat('#fff3e0', '#e0cdb0') : `<path d="M104 304c4-46 34-62 70-72q26 20 52 0c36 10 66 26 70 72z" fill="${skin}"/><path d="M122 304q2-40 36-50 20 12 42 12t42-12q34 10 36 50z" fill="${W ? W[0] : '#fff3e0'}"/><path d="M122 304q2-40 36-50-10 24-6 50z" fill="${W ? W[1] : '#e0cdb0'}"/>`) + `<g fill="${fe}"><path d="M160 240q14 6 20 20-18 0-24-12zM184 246q12 8 16 22-16-4-20-16zM240 240q-14 6-20 20 18 0 24-12zM216 246q-12 8-16 22 16-4 20-16z"/></g>`;
     head = face(skin) + `<path d="M146 146c-10-54 16-80 54-80s64 26 54 80c-6-24-18-36-34-44-14 14-46 16-74 44z" fill="${hair}"/><path d="M194 78q-10-34-40-42 6 28 22 42zM200 74q-4-38 4-58 14 26 4 58zM208 78q12-32 40-40-4 28-22 42z" fill="${fe}"/><path d="M194 78q-10-34-40-42 20 16 40 42z" fill="${fd}"/>` + eyes('#8a4fbf') + '<path d="M164 138l-8-7M168 134l-5-9M236 138l8-7M232 134l5-9" stroke="#1d0d14" stroke-width="3" stroke-linecap="round"/>' + brows(old && !HAIR[o.hair] ? '#b5b0b8' : hair) + nose + (stage ? '<path d="M186 176q14-7 28 0 0 18-14 18t-14-18z" fill="#6b1030"/><path d="M190 188q10-7 20 0-3 6-10 6t-10-6z" fill="#ff7f8f"/>' : smile('#6b1030'));
+  } else if (sp === 'human') {
+    const skin = ['#f0c8a4', '#8a5a3a', '#c98f62'][v], hair = hairC = dye(['#4a2c1a', '#1c1418', '#b5602e'][hv]);
+    body = neck(skin) + `<path d="M88 304c2-54 38-72 82-80q30 22 60 0c44 8 80 26 82 80z" fill="${W ? W[0] : '#c98a2b'}"/><path d="M88 304c2-54 38-72 82-80-20 24-26 50-24 80z" fill="${W ? W[1] : '#9c6718'}"/><path d="M170 224q30 34 60 0l8 10q-38 44-76 0z" fill="#fff4e2"/><path d="M120 262h34M246 262h34M118 280h40M242 280h40" stroke="#000" stroke-opacity=".16" stroke-width="5"/>`;
+    head = `<path d="M150 146q-14-4-12 12t16 14zM250 146q14-4 12 12t-16 14z" fill="${skin}"/>` + face(skin) + `<path d="M146 140c-10-50 16-76 56-76 38 0 62 28 52 78-4-20-12-32-22-38-22 10-46 4-58-6-14 8-24 22-28 42z" fill="${hair}"/>` + eyes('#4a7a9c') + brows(hair) + nose + smile('#7a3a30') + '<g fill="#e07a5a" opacity=".28"><circle cx="164" cy="166" r="9"/><circle cx="236" cy="166" r="9"/></g>';
   } else if (sp === 'mummy') {
     const ln = ['#eee0c2', '#e3dccf', '#d9c39a'][v], sh = ['#c9b68c', '#b9b1a0', '#b0966a'][v], cl = W ? W[0] : ['#2747b8', '#0f7f7a', '#a8323c'][hv], go = '#ffcb3d', gd = '#c78f14';
     const stripes = [100, 126, 152, 178, 204].map(y => `<path d="M126 ${y + 10}l28-6v11l-30 7zM274 ${y + 10}l-28-6v11l30 7z" fill="${go}"/>`).join('');

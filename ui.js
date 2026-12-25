@@ -10,10 +10,12 @@ function theme(sp) { const D = SP[sp], r = document.documentElement.style; r.set
 
 // ---- dialogs. Buttons call acts[n]
 const opt = (label, fn, o = {}) => { acts.push(fn); return `<button class="opt" data-n="${acts.length - 1}"${o.off ? ' disabled' : ''}><span>${esc(tx(label))}${o.sub ? `<small>${esc(tx(o.sub))}</small>` : ''}${o.bar != null ? `<div class="mini"><i style="width:${o.bar}%"></i></div>` : ''}</span>${o.end ? `<em>${esc(o.end)}</em>` : ''}</button>`; };
-function open(title, build, lock) {
+function open(title, build, lock, wide) {
+  dlg.classList.toggle('wide', !!wide);
   acts = []; locked = !!lock; $('dt').textContent = title; $('db').innerHTML = build(); $('dx').hidden = locked;
   if (!dlg.open) dlg.showModal(); $('db').scrollTop = 0; const f = $('db').querySelector('button:not(:disabled),input'); if (f && lock) f.focus({ preventScroll: true });
 }
+const note = () => $('note') || document.createElement('p');   // the window may have closed while we waited
 const close = () => { if (dlg.open) dlg.close(); };
 $('db').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && acts[+b.dataset.n]) { Sound.fx('tap'); acts[+b.dataset.n](); } });
 $('dx').onclick = close; dlg.addEventListener('cancel', e => { if (locked) e.preventDefault(); });
@@ -21,7 +23,7 @@ dlg.addEventListener('click', e => { if (e.target === dlg && !locked) close(); }
 dlg.addEventListener('close', () => { if (S && S.ev && !$('game').hidden) next(); });
 
 const label = k => ({ h: 'Health', m: 'Mood', w: 'Wits', l: 'Looks', s: SP[S.sp].stat, s2: S.sp2 && SP[S.sp2].stat, c: 'Cover', gold: 'gold' })[k];
-const face = (p, box) => drawScene(p.sp, stageOf(p.a, p.sp, p.sp2), p.look, box, { ...(p.o || {}), sp2: p.sp2 }), mine = box => drawScene(S.sp, stageOf(S.age, S.sp, S.sp2), S.look, box, { ...S.o, sp2: S.sp2, era: era() });
+const face = (p, box) => drawScene(p.sp, stageOf(p.a, p.sp, p.sp2), p.look, box, { ...(p.o || {}), sp2: p.sp2 }), mine = box => drawScene(S.sp, stageNow(), S.look, box, { ...S.o, sp2: S.sp2, era: era() });
 function result(r, back) {
   render(); save(); if (!r) return;
   const last = S.log[S.log.length - 1], t = r.t || (last && last.l.length ? last.l[last.l.length - 1][0] : '');
@@ -38,31 +40,31 @@ function next() {
   render(); save();
   if (S.dead) return death();
   if (S.ev) { const v = eventView(); if (S.ev.trip) { const id = S.ev.trip, camp = S.ev.camp; return open(v.title, () => `<div class="pic place">${drawPlace(id)}</div><p>${esc(v.t)}</p>` + v.c.map((c, i) => opt(c, () => { const r = choose(i); camp && !i ? next() : result(r); }, { sub: v.sub ? v.sub[i] : i ? 'Keep what you have found' : `Health ${S.h}. Two bad turns and you limp home` })).join(''), true); }
-    return open(v.danger ? 'A hunter' : `Age ${S.age}`, () => `<p>${esc(v.t)}</p>` + v.c.map((c, i) => opt(c, () => v.danger && !i ? byHand('Fight', 'Fight them yourself', 'Best of three, by timing', (el, done) => Games.fight(el, (S.h + (S.sp2 ? Math.max(S.s, S.s2) : S.s)) / 200, S.ev.n.split(' ')[0], done), w => result(choose(0, w)), next) : result(choose(i)))).join(''), true); }
+    return open(v.danger ? (isHuman() ? 'A visitor' : 'A hunter') : `Age ${S.age}`, () => `<p>${esc(v.t)}</p>` + v.c.map((c, i) => opt(c, () => v.danger && !i ? byHand('Fight', 'Fight them yourself', 'Best of three, by timing', (el, done) => Games.fight(el, (S.h + (S.sp2 ? Math.max(S.s, S.s2) : S.s)) / 200, S.ev.n.split(' ')[0], done), w => result(choose(0, w)), next) : result(choose(i)))).join(''), true); }
   close();
 }
 function death() {
-  finish(); render(); save(); Sound.fx('end'); const k = heirs();
+  finish(); render(); save(); Sound.fx('end'); if (S.daily) return dailyEnd(); const k = heirs();
   open('The end', () => `<div class="pic">${mine()}</div><p><b>${esc(S.n)} ${esc(S.ln)}</b>, ${esc(kindOf(S))}, ${esc(S.dead.why)} in ${year()}, at the age of ${S.age}. ${S.gold > 0 ? `Left behind ${gold(S.gold)}.` : 'Left behind some excellent stories.'}</p><p>Remembered as: <b>${esc(S.dead.ribbon)}</b></p>`
     + (k.length ? '<h3>Carry on as your child</h3>' + k.map(p => opt(`${p.n}, ${p.a}`, () => { playHeir(p.id); artKey = ''; next(); }, { sub: cap(kindOf(p)) })).join('') : '') + '<h3>' + (k.length ? 'Or start again' : 'What now?') + '</h3>' + opt('See the family', () => families(S.line, death)) + opt('Be born as something else', home), true);
 }
 
 // ---- main screen
-const icon = { work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', people: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-4 3-6 6-6s6 2 6 6M16 11a3 3 0 1 0-1-5.800M17 14c3 .500 5 2.500 5 6', power: 'M13 2L5 14h6l-1 8 9-13h-6z', life: 'M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z' };
+const icon = { town: 'M3 20V11l5-4 5 4v9M13 20v-6h8v6M2 20h20M7 20v-4h2v4M16 10V5l3-2 3 2v5', work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', people: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-4 3-6 6-6s6 2 6 6M16 11a3 3 0 1 0-1-5.800M17 14c3 .500 5 2.500 5 6', power: 'M13 2L5 14h6l-1 8 9-13h-6z', life: 'M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z' };
 function render() {
   theme(S.sp); Sound.theme(S.sp); $('start').hidden = true; $('game').hidden = false;
-  const st = stageOf(S.age, S.sp, S.sp2), ak = [S.sp, S.sp2, st, S.look, era(), JSON.stringify(S.o)].join(); if (ak !== artKey) { $('art').innerHTML = mine(); artKey = ak; }
+  const st = stageNow(), ak = [S.sp, S.sp2, st, S.look, era(), JSON.stringify(S.o)].join(); if (ak !== artKey) { $('art').innerHTML = mine(); artKey = ak; }
   $('nm').textContent = `${S.n} ${S.ln}`;
-  $('sub').textContent = `${cap(kindOf(S))}, ${S.age}. ${S.jail ? 'In the Under-Gaol' : S.job ? title() : S.uni ? 'At university' : S.age < 6 ? 'Mostly naps' : S.age < 18 ? 'At school' : 'Between jobs'}`;
-  $('gold').textContent = gold(S.gold); $('yr').textContent = year(); const c0 = S.chal && chal(S.chal); $('goal').textContent = c0 ? `Challenge: ${c0[2]}` : ''; $('goal').hidden = !c0;
+  $('sub').textContent = `${cap(kindOf(S))}, ${S.age}. ${S.jail ? 'In the Under-Gaol' : S.mayor ? `Mayor of ${S.mayor}` : S.job ? title() : S.uni ? 'At university' : S.age < 6 ? 'Mostly naps' : S.age < 18 ? 'At school' : 'Between jobs'}`;
+  $('gold').textContent = gold(S.gold); $('yr').textContent = year(); const c0 = S.chal && chal(S.chal); $('goal').textContent = S.daily ? `Today’s life: ${GOALS[S.goal][0].toLowerCase()}` : c0 ? `Challenge: ${c0[2]}` : ''; $('goal').hidden = !c0 && !S.daily;
   $('bars').innerHTML = ['h', 'm', 's', ...(S.sp2 ? ['s2'] : []), 'c', 'w', 'l'].map(k => `<div class="${S[k] < 25 && ['h', 's', 's2', 'c'].includes(k) ? 'low' : ''}"><dt><span>${label(k)}</span><span>${S[k]}</span></dt><dd><i style="width:${S[k]}%"></i></dd></div>`).join('');
   $('log').innerHTML = S.log.filter(g => g.l.length).map(g => `<section><h3>${g.a === 0 ? 'Born' : 'Age ' + g.a} <small>${S.y0 + g.a}</small></h3>${g.l.map(([t, c]) => `<p class="${esc(c)}">${esc(t)}</p>`).join('')}</section>`).join('');
   const skipT = SP[S.sp].skip || S.sp2 && SP[S.sp2].skip, canSkip = skipT && S.age >= 30 && !S.jail;
   const b = (id, t) => `<button data-a="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon[id]}"/></svg>${t}</button>`;
-  $('dock').innerHTML = (canSkip ? `<button id="skip" data-a="skip">${skipT}</button>` : '') + b('work', S.jail ? 'Gaol' : S.age < 18 ? 'School' : 'Work') + b('people', 'People') + `<button class="age" data-a="age">Age up<small>to ${S.age + 1}</small></button>` + b('power', 'Powers') + b('life', 'Life');
+  $('dock').innerHTML = (canSkip ? `<button id="skip" data-a="skip">${skipT}</button>` : '') + b('town', 'Town') + b('work', S.jail ? 'Gaol' : S.age < 18 ? 'School' : 'Work') + `<button class="age" data-a="age">Age up<small>to ${S.age + 1}</small></button>` + b('people', 'People') + b('power', isHuman() ? 'Tricks' : 'Powers') + b('life', 'Life');
   $('log').scrollTop = $('log').scrollHeight;
 }
-$('dock').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ({ age: () => { Sound.fx('age'); ageUp(); next(); }, skip: () => { Sound.fx('age'); skip(); next(); }, work, people, power: powers, life: lifeMenu })[b.dataset.a](); });
+$('dock').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ({ age: () => { Sound.fx('age'); ageUp(); next(); }, skip: () => { Sound.fx('age'); skip(); next(); }, town: townScreen, work, people, power: powers, life: lifeMenu })[b.dataset.a](); });
 $('menu').onclick = menu;
 function menu() { open('Menu', () => opt('Sound', () => { Sound.toggle(); sounds(); menu(); }, { end: Sound.on ? 'On' : 'Off' }) + (S.chal ? opt('Give up the challenge', () => { log(`You gave up on “${chal(S.chal)[1]}”.`); S.chal = null; render(); save(); menu(); }, { sub: chal(S.chal)[2] }) : '') + opt('Family tree', () => families(S.line)) + opt('Collection', collection, { sub: 'Relics, achievements and past lives' }) + opt('How to play', help) + opt(newer ? 'Start the new version' : 'Download, and move your save', newer ? () => location.reload() : carry, { sub: newer ? 'Your life carries on where it is' : '' }) + opt('Back to the title page', home, { sub: 'This life is kept until you start another' })); }
 document.addEventListener('keydown', e => { if (e.key === ' ' && !dlg.open && !$('game').hidden && !e.target.closest('button,input,select')) { e.preventDefault(); Sound.fx('age'); ageUp(); next(); } });
@@ -84,23 +86,23 @@ function work() {
 }
 function powers() {
   const list = (sp, q) => POW[sp].map((p, i) => opt(p[0], () => result(power(i, sp), powers), { off: done(q + i) || S.age < p[2] || S.gold < (p[4] || 0) || S.jail > 0, sub: S.age < p[2] ? `From age ${p[2]}` : done(q + i) ? 'Done this year' : p[1] })).join('');
-  open(S.sp2 ? 'Both sets of powers' : `${SP[S.sp].n} powers`, () => S.sp2 ? `<h3>${SP[S.sp].n}: ${SP[S.sp].stat} ${S.s}</h3>` + list(S.sp, 'p') + `<h3>${SP[S.sp2].n}: ${SP[S.sp2].stat} ${S.s2}</h3>` + list(S.sp2, 'q') : `<p>${esc(SP[S.sp].blurb)}</p>` + list(S.sp, 'p'));
+  open(S.sp2 ? 'Both sets of powers' : isHuman() ? 'What you can do' : `${SP[S.sp].n} powers`, () => S.sp2 ? `<h3>${SP[S.sp].n}: ${SP[S.sp].stat} ${S.s}</h3>` + list(S.sp, 'p') + `<h3>${SP[S.sp2].n}: ${SP[S.sp2].stat} ${S.s2}</h3>` + list(S.sp2, 'q') : `<p>${esc(SP[S.sp].blurb)}</p>` + list(S.sp, 'p'));
 }
 function people() {
   const order = { spouse: 0, partner: 1, child: 2, grandchild: 2.5, mother: 3, father: 3, parent: 3, grandmother: 3.5, grandfather: 3.5, grandparent: 3.5, sibling: 4, cousin: 4.5, friend: 5, rival: 6, pet: 7, ex: 8 }, L = S.ppl.filter(p => p.alive).sort((a, b) => order[a.role] - order[b.role]);
   open('People', () => (S.age >= 18 && !S.jail ? opt(S.clan ? cap(clanName()) : 'Join a clan', clanScreen, { sub: S.clan ? `Your clan. Your rank: ${clanRank()}` : `${cap(CLAN[S.sp][0])} is taking names` }) : '') + (S.age >= 18 && !partner() && !S.jail ? opt('Look for love', () => result(findLove(), people), { off: done('love') }) : '') + (S.age >= 5 && !S.jail ? opt('Make a new friend', () => result(life.friend(), people), { off: done('friend') }) : '') + (L.length ? '<h3>Your people</h3>' : '<p>There is nobody around just now.</p>')
-    + L.map(p => opt(p.n, () => one(p.id), { bar: p.r, sub: `${cap(p.role)}, ${p.pet || kindOf(p)}, ${p.a}${p.job && p.a >= 18 ? `, ${p.job}` : ''}${p.wed ? `. Married ${p.wed} ${p.wed === 1 ? 'year' : 'years'}` : ''}${p.via ? `, ${p.via}’s child` : ''}${p.knows ? '' : '. Doesn’t know what you are'}` })).join(''));
+    + L.map(p => opt(p.n, () => one(p.id), { bar: p.r, sub: `${cap(p.role)}, ${p.role === 'pet' ? petName(p) : kindOf(p)}, ${p.a}${p.job && p.a >= 18 ? `, ${p.job}` : ''}${p.wed ? `. Married ${p.wed} ${p.wed === 1 ? 'year' : 'years'}` : ''}${p.via ? `, ${p.via}’s child` : ''}${p.knows ? '' : '. Doesn’t know what you are'}` })).join(''));
 }
 function one(id) {
   const p = S.ppl.find(q => q.id === id); if (!p) return people(); const A = relActions(p);
-  open(p.n, () => `<p>Your ${esc(p.role)}: ${esc(p.pet || kindOf(p))}, aged ${p.a}. ${p.role === 'rival' ? (p.r > 45 ? 'There is something under the insults these days. It might be respect.' : p.r > 25 ? 'You can be in the same room, if it is a large room.' : 'It has gone on for so long that nobody remembers the start.') + ' Make enough of an effort and you could end up friends.</p><p hidden>' : 'You get on '}${p.r > 80 ? 'wonderfully' : p.r > 55 ? 'well' : p.r > 30 ? 'all right' : 'badly'}.</p>` + (S.jail ? '<p>You can’t see anyone from the Under-Gaol.</p>' : S.age < 3 ? '<p>You are too small to do much but stare.</p>' : A.length ? A.map(([k, t, off]) => opt(t, () => result(rel(id, k), () => one(id)), { off: off || done(k + id) })).join('') : '<p>You don’t speak any more.</p>') + opt('Back to everyone', people));
+  open(p.n, () => (p.role === 'pet' ? `<div class="beast">${drawBeast(p)}</div><div class="stat"><span>Training</span><span>${p.tr || 0}</span><div><i style="width:${p.tr || 0}%"></i></div></div><p>${esc(good(p).map(g => PERK[g]).join('. ') || PERK.mood)}${grown(p) ? '' : ', once it’s grown'}.</p>` : '') + `<p>Your ${esc(p.role)}: ${esc(p.role === 'pet' ? petName(p) : kindOf(p))}, aged ${p.a}. ${p.role === 'rival' ? (p.r > 45 ? 'There is something under the insults these days. It might be respect.' : p.r > 25 ? 'You can be in the same room, if it is a large room.' : 'It has gone on for so long that nobody remembers the start.') + ' Make enough of an effort and you could end up friends.</p><p hidden>' : 'You get on '}${p.r > 80 ? 'wonderfully' : p.r > 55 ? 'well' : p.r > 30 ? 'all right' : 'badly'}.</p>` + (S.jail ? '<p>You can’t see anyone from the Under-Gaol.</p>' : S.age < 3 ? '<p>You are too small to do much but stare.</p>' : A.length ? A.map(([k, t, off]) => opt(t, () => result(rel(id, k), () => one(id)), { off: off || done(k + id) })).join('') : '<p>You don’t speak any more.</p>') + opt('Back to everyone', people));
 }
 function lifeMenu() {
   if (S.jail) return open('Life', () => '<p>Not a lot on in the Under-Gaol. Try the Gaol button.</p>');
   if (S.age < 5) return open('Life', () => '<p>You are very small. Come back when you can do up a button.</p>');
   const o = (k, t, sub, cost, min) => S.age < (min || 0) ? '' : opt(t, () => result(life[k](), lifeMenu), { off: done(k) || S.gold < (cost || 0), sub: done(k) ? 'Done this year' : sub, end: cost ? gold(cost) : '' });
-  open('Life', () => '<h3>Look after yourself</h3>' + opt('Look in the mirror', () => mirror(), { sub: 'Hair, clothes and accessories' }) + o('walk', 'Night walks', 'Health and mood') + o('read', 'Read forbidden books', 'Wits') + o('groom', 'Makeover', 'Looks, usually', 200, 13) + o('heal', 'See a healer', S.ail ? `Treat your ${S.ail.n}` : 'Health', 600)
-    + '<h3>Out and about</h3>' + o('low', 'Lie low', 'Improves cover, dull') + o('move', 'Move to another town', 'Big boost to cover, hard on friendships', 1500, 18) + o('trip', 'Take a holiday', 'Mood', 2500, 18) + o('pet', `Adopt a pet`, cap(SP[S.sp].pet), 300) + o('charity', 'Give to charity', 'Good karma', 1000, 16)
+  open('Life', () => opt('The cauldron', cauldron, { sub: `${Object.values(S.pot).reduce((a, b) => a + b, 0) || 'No'} potions on the shelf. Gather, brew, drink` }) + opt('Beasts', beasts, { sub: pets().length ? `You have ${pets().length}` : 'Raise one, train it, take it along' }) + '<h3>Look after yourself</h3>' + opt('Look in the mirror', () => mirror(), { sub: 'Hair, clothes and accessories' }) + o('walk', 'Night walks', 'Health and mood') + o('read', 'Read forbidden books', 'Wits') + o('groom', 'Makeover', 'Looks, usually', 200, 13) + o('heal', 'See a healer', S.ail ? `Treat your ${S.ail.n}` : 'Health', 600)
+    + '<h3>Out and about</h3>' + o('low', 'Lie low', 'Improves cover, dull') + o('move', 'Move to another town', 'Big boost to cover, hard on friendships', 1500, 18) + o('trip', 'Take a holiday', 'Mood', 2500, 18) + o('charity', 'Give to charity', 'Good karma', 1000, 16)
     + (living('spouse', 'child', 'grandchild').length ? o('outing', 'Family holiday', 'Everyone gets on better', 1500, 18) : '')
     + (S.age >= 18 ? '<h3>Ventures</h3>' + opt('Go on an expedition', trips, { sub: 'Danger, gold and relics', off: done('trip2') }) + opt('Businesses', shops, { sub: S.biz.length ? `You own ${S.biz.length}` : 'Buy one, build it up, pass it on' }) : '')
     + '<h3>Spend and misbehave</h3>' + (S.age >= 18 ? opt('Homes', homes) : '') + opt('Curiosity shop', shop) + (S.age >= 13 ? opt('Crime', crimes) : ''));
@@ -121,10 +123,76 @@ function shopOne(id) {
   open(bizName(b), () => `<p>${stars(b.lv)}, and about ${gold(bizYield(b))} a year. Its good name fades if you leave it alone.</p><div class="stat"><span>Good name</span><span>${b.rep}</span><div><i style="width:${b.rep}%"></i></div></div>` + opt('Run it yourself this year', () => result(bizTend(id), back), { sub: 'Good name', off: done('biz' + id) })
     + (b.lv < 5 ? opt('Expand', () => result(bizGrow(id), back), { sub: `To ${b.lv + 1} stars. Once a year`, end: gold(upCost(b)), off: S.gold < upCost(b) || done('grow' + id) }) : '') + opt('Sell it', () => result(bizSell(id), shops), { end: gold(bizWorth(b)) }) + opt('Back', shops));
 }
+// ---- the town
+const PLACES = { woods: 'Woods', church: 'Church', hall: 'Town hall', graves: 'Graveyard', home: 'Home', work: 'Work', tavern: 'Tavern', market: 'Market', folk: 'Neighbours' };
+function townScreen() {
+  const T = town(), K = KIND[kindTown()], age = n => S.age < n, no = t => () => open(S.town, () => `<p>${t}</p>` + opt('Back to town', townScreen));
+  const go = { woods: age(8) ? no('You have been told not to go in the woods. You have been told twice.') : woods, church: () => placeChurch(), hall: age(18) ? no('It is full of large people talking about drains.') : placeHall, graves: placeGraves, home: age(18) ? no('It is where your bed is. That will do, for now.') : homes, work, tavern: age(18) ? no('“Come back when you can see over the bar,” says somebody.') : placeTavern, market: age(6) ? no('You are too small for the market. You would be mistaken for a cabbage.') : placeMarket, folk: age(4) ? no('They have pinched your cheeks. All of them.') : neighbours };
+  if (S.jail) return open(S.town, () => '<p>You can see one chimney from the Under-Gaol. It might not even be yours.</p>');
+  open(S.town, () => { acts = []; const pins = Object.keys(PLACES).map(k => { acts.push(go[k]); const [x, y] = SPOT[k]; return `<button data-n="${acts.length - 1}" style="left:${x / 5.2}%;top:${y / 3.4}%">${k === 'work' && age(18) ? 'School' : PLACES[k]}</button>`; }).join('');
+    return `<div class="map">${drawTown(kindTown(), era(), T.g)}${pins}</div><p><b>${tx(K[0])}, ${year()}.</b> ${K[1]}</p>` + `<div class="stat"><span>You are ${meWord(T.me)} here${S.mayor ? ', and you are the mayor' : ''}</span><span>${T.me}</span><div><i style="width:${(T.me + 100) / 2}%"></i></div></div>` + `<p class="tiny">${T.g < 35 ? 'A small place.' : T.g < 65 ? 'It has grown.' : 'It is getting big.'} It changes as the years go by. ${K[3].some(j => S.job && S.job.id === j) ? 'Your trade pays a quarter more here.' : ''}</p>`; }, false, true);
+}
+const toTown = () => opt('Back to town', townScreen);
+const nbRow = p => opt(`${p.n}, the ${tx(NB[p.k][0])}`, () => neighbour(p.k), { sub: `${p.a}. ${p.ally ? (p.odd ? `Knows about you, and is ${art(spName(p.odd))}` : 'Knows about you, and is on your side') : tx(NB[p.k][1])}`, bar: p.r });
+function neighbours() { open('Neighbours', () => `<p>They will be here year after year, and so will what you do to them. When one goes, a son or daughter takes over.</p>` + town().nb.map(nbRow).join('') + toTown()); }
+function neighbour(k) {
+  const p = nbOf(k), back = () => neighbour(k), used = done('nb' + k), G = { widow: 'talks people out of talking', constable: 'looks the other way', baker: 'keeps your spirits up', priest: 'keeps you honest', landlord: 'sends people to your businesses' }[k];
+  open(p.n, () => `<p>The ${tx(NB[k][0])} of ${esc(S.town)}, aged ${p.a}.${p.kin ? ` Took over from ${esc(p.kin)}.` : ''} ${p.r >= 60 ? `As a friend, ${esc(p.n)} ${G}.` : `Get closer, and ${esc(p.n)} ${G}.`}</p>` + opt('Stop for a chat', () => result(nbAct.chat(k), back), { off: used }) + opt('Lend a hand', () => result(nbAct.help(k), back), { off: used, sub: 'The town notices' }) + (isHuman() || S.age < 13 ? '' : opt('Frighten them', () => result(nbAct.scare(k), back), { off: used, sub: `${SP[S.sp].stat}, at a price` }))
+    + (p.ally || S.age < 13 ? '' : opt(isHuman() ? 'Tell them what you’ve seen' : 'Tell them what you are', () => result(nbAct.trust(k), back), { off: used || p.r < 50, sub: p.r < 50 ? 'You don’t know them well enough' : 'It could go very wrong' })) + opt('Back to the neighbours', neighbours) + toTown());
+}
+const quick = (k, t, sub, cost, back) => opt(t, () => result(life[k](), back), { off: done(k) || S.gold < (cost || 0), sub: done(k) ? 'Done this year' : sub, end: cost ? gold(cost) : '' });
+function placeChurch() { open('Church', () => nbRow(nbOf('priest')) + (S.age >= 16 ? quick('charity', 'Put something in the box', 'Good karma', 1000, placeChurch) : '') + quick('heal', 'See the healer next door', S.ail ? `Treat your ${S.ail.n}` : 'Health', 600, placeChurch) + toTown()); }
+function placeTavern() { open('Tavern', () => nbRow(nbOf('landlord')) + (!partner() ? opt('Look for love', () => result(findLove(), placeTavern), { off: done('love') }) : '') + opt('Make a new friend', () => result(life.friend(), placeTavern), { off: done('friend') }) + (S.clan ? opt(cap(clanName()), clanScreen, { sub: 'They meet upstairs' }) : opt('Ask about a clan', clanScreen)) + toTown()); }
+function placeMarket() {
+  open('Market', () => nbRow(nbOf('baker')) + (S.age >= 18 ? opt('Businesses', shops, { sub: 'Buy one, build it up' }) : '') + opt('Curiosity shop', shop) + opt('Beasts and eggs', beasts) + `<h3>Ingredients</h3><p>For the cauldron. You can gather them in the woods for nothing.</p>` + Object.keys(ING).map(k => opt(ING[k][0], () => { craftAct.buy(k); render(); save(); const t = $('db').scrollTop; placeMarket(); $('db').scrollTop = t; }, { sub: `You have ${bagN(k)}`, end: gold(ING[k][1]), off: S.gold < ING[k][1] })).join('') + toTown());
+}
+function woods() { open('Woods', () => opt('Gather ingredients', () => result(craftAct.gather(), woods), { off: done('gather'), sub: 'Roots, feathers and whatever is glowing' }) + (S.age >= 18 ? opt('Go on an expedition', trips, { off: done('trip2'), sub: 'Further in, and further out' }) : '') + opt('The cauldron', cauldron, { sub: 'Yours is behind the big oak' }) + quick('walk', 'Night walks', 'Health and mood', 0, woods) + toTown()); }
+function placeGraves() { open('Graveyard', () => opt('The family plot', () => families(S.line)) + opt('Past lives', yard) + (canSit() ? opt('The Night Council', nightCouncil, { sub: 'Under the big tomb. Mind the step' }) : `<p>There is a light under the big tomb some nights, and voices, and chairs being moved. ${isHuman() ? 'It isn’t for the likes of you.' : 'They only let in elders of the clans.'}</p>`) + toTown()); }
+function placeHall() {
+  const T = town(), go = f => () => result(f(), placeHall);
+  open('Town hall', () => `<p>You are ${meWord(T.me)} in ${esc(S.town)}.</p>` + nbRow(nbOf('constable')) + (S.mayor ? '<h3>As mayor, once a year</h3>' + opt('Build something', go(hall.build), { sub: 'The town grows, and likes you for it', end: gold(4000), off: done('mayor') || S.gold < 4000 }) + opt('Hold a fête', go(hall.fete), { sub: 'Standing and mood', end: gold(2000), off: done('mayor') || S.gold < 2000 }) + opt(isHuman() ? 'Light every lamp' : 'Put out the street lamps', go(hall.blind), { sub: 'Cover', off: done('mayor') }) + opt('Raise a tax', go(hall.tax), { sub: 'Gold, and grumbling', off: done('mayor') })
+    : opt('Stand for mayor', go(hall.stand), { sub: S.age < 25 ? 'From age 25' : T.me < 40 ? 'Needs a standing of 40' : 'You might just do it', off: S.age < 25 || T.me < 40 || done('stand') })) + '<h3>What they say about you</h3>' + (isHuman() ? '' : opt('Go bump in the night', go(hall.bump), { sub: `${SP[S.sp].stat} and dread. Below −50, they pay you to stay in`, off: done('bump') })) + opt('Make amends', go(hall.sorry), { sub: 'Standing', end: gold(1500), off: done('bump') || S.gold < 1500 }) + quick('move', 'Leave for another town', 'Cover. You can always come back', 1500, townScreen) + toTown());
+}
+// ---- the Night Council
+function nightCouncil() {
+  const C = council(), m = motionOf(C.m), go = f => () => result(f(), nightCouncil), n = L => L.map(k => plural(k)).join(', '), voted = done('cvote');
+  open('The Night Council', () => (C.high ? '<p><b>You hold the High Seat.</b> If five clans turn hostile, they’ll walk out and take it with them.</p>' : '<p>Twelve chairs, twelve grudges. Seven votes carry a motion.</p>')
+    + `<h3>Tonight: ${m[1]}</h3><p>${m[2]} ${voted ? 'The vote is over for this year.' : ''}</p><p class="tiny">For: ${n(m[4])}. Against: ${n(m[5])}.</p>` + (voted ? '' : opt('Vote for it', go(() => seat.vote(1)), { sub: 'Its friends will like you' }) + opt('Vote against it', go(() => seat.vote(-1)), { sub: 'Its enemies will like you' }) + opt('Keep your hand down', go(() => seat.vote(0))))
+    + (C.laws.length ? '<h3>The law of the night</h3>' + C.laws.map(id => `<div class="ach"><b>${motionOf(id)[1]}</b>${motionOf(id)[2]}</div>`).join('') : '')
+    + (C.high ? '<h3>Decree, once a year</h3>' + ['A quiet year', 'A tribute', 'A truce night'].map((t, i) => opt(t, go(() => seat.decree(i)), { sub: ['Cover', 'Gold, and grudges', 'Every clan warms to you'][i], end: i === 2 ? gold(6000) : '', off: done('cdecree') || i === 2 && S.gold < 6000 })).join('') : opt('Stand for the High Seat', go(seat.high), { sub: S.clan.r < 5 ? 'Only the leader of a clan can stand' : `${KINDS.filter(k => C.rel[k] >= 25).length} of 12 clans are with you. Seven is enough`, off: S.clan.r < 5 || done('chigh') }))
+    + '<h3>The clans</h3><p>One favour or insult a year.</p>' + KINDS.filter(k => k !== S.sp).sort((a, b) => C.rel[b] - C.rel[a]).map(k => opt(cap(CLAN[k][0]), () => clanTalk(k), { sub: `${cap(plural(k))}. ${cap(liked(C.rel[k]))}`, bar: (C.rel[k] + 100) / 2 })).join('') + opt('Back to your clan', clanScreen));
+}
+function clanTalk(k) { open(cap(CLAN[k][0]), () => `<p>The ${plural(k)}. ${cap(liked(council().rel[k]))}, at ${council().rel[k]}.</p>` + opt('Do them a favour', () => result(seat.court(k), nightCouncil), { end: gold(1500), off: done('ccourt') || S.gold < 1500 }) + opt('Insult them beautifully', () => result(seat.snub(k), nightCouncil), { sub: 'Their enemies will enjoy it', off: done('ccourt') }) + opt('Back', nightCouncil)); }
+// ---- the cauldron
+let mixing = [];
+function cauldron() {
+  mixing = mixing.filter((k, i) => mixing.slice(0, i + 1).filter(x => x === k).length <= bagN(k)); const redraw = () => { const t = $('db').scrollTop; cauldron(); $('db').scrollTop = t; }, have = Object.keys(ING).filter(k => bagN(k)), pots = Object.keys(S.pot);
+  open('The cauldron', () => `<p>Three things go in. Sixteen combinations do something. One brew a year.</p><div class="pot">${[0, 1, 2].map(i => { acts.push(() => { mixing.splice(i, 1); redraw(); }); return `<button data-n="${acts.length - 1}"${mixing[i] ? '' : ' disabled'}>${mixing[i] ? ING[mixing[i]][0] : 'Empty'}</button>`; }).join('')}</div>` + opt('Brew it', () => { const L = mixing; mixing = []; result(craftAct.brew(L), cauldron); }, { off: mixing.length < 3 || done('brew'), sub: done('brew') ? 'The pot is still cooling. Next year' : mixing.length < 3 ? 'Pick three below' : 'Stand back a bit' })
+    + '<h3>Your bag</h3>' + (have.length ? '<div class="tags">' + have.map(k => { const left = bagN(k) - mixing.filter(x => x === k).length; acts.push(() => { if (mixing.length < 3 && left > 0) mixing.push(k); redraw(); }); return `<button data-n="${acts.length - 1}"${left > 0 && mixing.length < 3 ? '' : ' disabled'}>${ING[k][0]} × ${left}</button>`; }).join('') + '</div>' : '<p>Empty. Gather in the woods, or buy at the market.</p>') + opt('Gather in the woods', () => result(craftAct.gather(), cauldron), { off: done('gather') || S.age < 8, sub: S.age < 8 ? 'From age 8' : 'Once a year' })
+    + (pots.length ? '<h3>On the shelf</h3>' + pots.map(id => opt(`${recOf(id)[1]} × ${S.pot[id]}`, () => result(craftAct.drink(id), cauldron), { sub: recOf(id)[3], off: done('pot' + id) || ADULT.includes(id) && S.age < 18 })).join('') : '')
+    + `<h3>Book of recipes: ${REC.filter(x => META.rec[x[0]]).length} of ${REC.length}</h3><p>It’s kept between lives.</p>` + REC.map(x => `<div class="ach ${META.rec[x[0]] ? '' : 'off'}"><b>${META.rec[x[0]] ? x[1] : '?'}</b>${META.rec[x[0]] ? `${bagText(x[2]).replace(/^./, c => c.toUpperCase())}. ${x[3]}` : `“${x[4]}”`}</div>`).join('') + opt('Back', lifeMenu));
+}
+// ---- beasts
+function beasts() {
+  const full = pets().length >= 5;
+  open('Beasts', () => (pets().length ? pets().map(p => opt(p.n, () => one(p.id), { sub: `${cap(petName(p))}, ${p.a}. Training ${p.tr || 0}. ${good(p).map(g => PERK[g]).join('. ')}`, bar: p.r })).join('') : '<p>Raise one from an egg, train it, show it, and let it help. Two grown ones that like you might have young, and nobody can say what.</p>')
+    + '<h3>At the market</h3>' + (full ? '<p>Five is plenty. The neighbours have said so.</p>' : S.age < 5 ? '<p>You are too young to be trusted with an egg.</p>' : Object.keys(BEAST).filter(k => BEAST[k][1]).map(k => `<div class="row1"><i>${drawBeast({ kind: k })}</i>${opt(k === 'own' ? cap(SP[S.sp].pet) : BEAST[k][0], () => result(petAct.get(k), beasts), { sub: `${PERK[BEAST[k][3]]}. ${BEAST[k][4]}`, end: gold(BEAST[k][1]), off: S.gold < BEAST[k][1] })}</div>`).join('')) + opt('Back', lifeMenu));
+}
+// ---- the daily life
+function dailyScreen() {
+  const key = dayKey(), d = dayOf(key), R = META.daily[key], on = S && S.daily === key && !S.dead, n = streak(), g = GOALS[d.g], stars5 = g[3](d);
+  open('Today’s life', () => `<div class="pic">${drawScene(d.sp, 3, 0, '0 30 400 200')}</div><p><b>${dayTitle(key)}.</b> Everybody who plays today is born as the same person: ${esc(d.n)}, ${art(spName(d.sp))}, in ${d.y0}.</p><p>The goal: <b>${g[0].toLowerCase()}</b>.${d.g === 1 ? '' : ''}</p>` + (R && R.a ? `<p>You scored ${'★'.repeat(R.st)}${'☆'.repeat(5 - R.st)}, with ${g[2](R.s)}. There’s a new one at midnight.</p>` + shareButton(key) : `<p class="tiny">Stars at ${stars5.map(x => d.g === 1 ? x.toLocaleString('en-GB') : x).join(', ')}. One finished life a day, no heirs. ${S && !S.dead && !S.daily ? `${esc(S.n)} will be kept safe, exactly as you left things.` : ''}</p>` + opt(on ? 'Carry on' : 'Begin', () => { if (!on) { startDaily(key); artKey = ''; } next(); }))
+    + (n > 1 ? `<p>You’ve finished ${n} days in a row.</p>` : '') + '<p id="note" role="status"></p>');
+}
+const shareButton = key => opt('Copy the result to share', async () => { const t = dayShare(key); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {} note().innerHTML = ok ? 'Copied.' : `Copy this:<br>${esc(t).replace(/\n/g, '<br>')}`; });
+function dailyEnd() {
+  const key = S.daily, d = dayOf(key), R = META.daily[key];
+  open('The end of the day', () => `<div class="pic">${mine()}</div><p><b>${esc(S.n)} ${esc(S.ln)}</b> ${esc(S.dead.why)}, aged ${S.age}.</p><p>The goal was to ${GOALS[d.g][0].toLowerCase()}. You finished with ${GOALS[d.g][2](R.s)}.</p><p class="stars" aria-label="${R.st} stars out of 5">${'★'.repeat(R.st)}${'☆'.repeat(5 - R.st)}</p>` + shareButton(key) + '<p id="note" role="status"></p>' + opt(META.park ? `Go back to being ${META.park.n}` : 'Back to the title page', () => { unpark(); artKey = ''; save(); if (S && !S.dead) next(); else home(); }), true);
+}
 // ---- everything kept between lives
 function collection() {
   const n = RELICS.filter(r => META.relics[r.id]).length;
-  open('Collection', () => opt('Achievements', achievements, { end: `${ACH.filter(a => META.ach[a[0]]).length} of ${ACH.length}` }) + opt('Past lives', yard, { end: String(META.graves.length) }) + `<h3>The cabinet: ${n} of ${RELICS.length} relics</h3><p>Relics come from expeditions, and stay for good. Find all three from one place, and every new life starts a little better.</p>`
+  open('Collection', () => opt('Book of recipes', () => open('Book of recipes', () => REC.map(x => `<div class="ach ${META.rec[x[0]] ? '' : 'off'}"><b>${META.rec[x[0]] ? x[1] : '?'}</b>${META.rec[x[0]] ? `${bagText(x[2])}. ${x[3]}` : `“${x[4]}”`}</div>`).join('') + opt('Back', collection)), { end: `${REC.filter(x => META.rec[x[0]]).length} of ${REC.length}` }) + opt('Achievements', achievements, { end: `${ACH.filter(a => META.ach[a[0]]).length} of ${ACH.length}` }) + opt('Past lives', yard, { end: String(META.graves.length) }) + `<h3>The cabinet: ${n} of ${RELICS.length} relics</h3><p>Relics come from expeditions, and stay for good. Find all three from one place, and every new life starts a little better.</p>`
     + DEST.map(d => `<div class="shelf"><b>${d.n}</b><small>${setDone(d) ? d.perk[2] : `All three: ${d.perk[2].toLowerCase()}`}</small><ul>${d.relics.map((r, i) => META.relics[d.id + i] ? `<li><i>${drawRelic(d.id + i)}</i>${esc(r)}</li>` : '<li class="gone"><i>?</i>Not found</li>').join('')}</ul></div>`).join(''));
 }
 // ---- the mirror
@@ -142,7 +210,7 @@ function clanScreen() {
   open(cap(clanName()), () => `<p>You are ${c.r > 3 ? 'its ' + (top ? clanRank() : clanRank().toLowerCase()) : art(clanRank().toLowerCase())}.${top ? ' If they tire of you, or it dwindles away, you are out of the chair.' : ''}</p>` + bar(top ? 'Loyalty' : 'Your standing', c.st) + bar('Strength', c.pow)
     + (top ? '<h3>Rule, once a year</h3>' + [['hide', 'A quiet year', 'Good for your cover'], ['grow', 'Open the doors', 'Strength, but people notice'], ['peace', 'Make peace with another clan', 'Karma and cover'], ['war', 'Go to war with another clan', 'Gold and glory, or neither'], ['tax', 'Raise the dues', 'Gold, at the price of loyalty'], ['feast', 'Throw a feast', '4,000 gold. Loyalty and mood', S.gold < 4000]].map(([k, n, s, off]) => opt(n, go(clanAct[k]), { sub: s, off: off || done('clanrule') })).join('')
       : opt('Do it a favour', go(clanAct.favour), { sub: 'Standing', off: done('clan') }) + opt(`Pay tribute`, go(clanAct.tribute), { sub: 'Standing', end: gold(tribute()), off: done('clangold') || S.gold < tribute() }) + opt(c.r < 4 ? 'Ask to rise' : 'Challenge the leader', go(clanAct.rise), { sub: c.st < NEED[c.r] ? `Needs a standing of ${NEED[c.r]}` : c.r < 4 ? `To ${RANKS[c.r + 1].toLowerCase()}` : 'At midnight, with everybody watching', off: c.st < NEED[c.r] || done('clanrise') }))
-    + opt('Leave the clan', go(clanAct.leave)) + opt('Back', people));
+    + (canSit() ? opt('The Night Council', nightCouncil, { sub: S.cn && S.cn.high ? 'You hold the High Seat' : 'Your chair is waiting' }) : `<p>Elders of the clan get a chair on the Night Council${isHuman() ? ', though not human ones' : ''}.</p>`) + opt('Leave the clan', go(clanAct.leave)) + opt('Back', people));
 }
 // ---- families
 function families(id, back) {
@@ -159,20 +227,22 @@ function families(id, back) {
 // ---- challenges
 const challenges = () => open('Challenges', () => `<p>${Object.keys(META.chal).length} of ${CHAL.length} won. Taking one on starts a new life for it.</p>` + CHAL.map(c => opt(c[1], () => born(c[3].sp || '', c), { sub: c[2], end: META.chal[c[0]] ? 'Won' : '' })).join(''));
 const yard = () => open('Graveyard', () => META.graves.length ? META.graves.map(g => `<div class="stone"><i>${face(g, '110 50 180 180')}</i><div><b>${esc(g.n)}</b><small>${esc(cap(kindOf(g)))}, ${g.a}${g.y ? `, born ${g.y}` : ''}. ${esc(cap(g.why))}.</small><small>${esc(g.r)}, ${gold(g.g)}</small></div></div>`).join('') : '<p>Nobody here yet. Give it time.</p>');
-const help = () => open('How to play', () => '<p>Press Age up to live another year. Between birthdays, use the other buttons as much as you like; most things work once a year.</p><p><b>Your creature’s own stat</b> drains every year. Top it up under Powers, or bad things happen.</p><p><b>Cover</b> is how well you pass as human. If it runs out, a hunter comes. Lie low, use your powers, or move town.</p><p><b>The years</b> matter. Jobs, events and hunters change as the centuries go by, and you can choose when to be born.</p><p><b>Half-and-halfs</b> have the powers of two creatures, and two stats to look after.</p><p><b>Expeditions</b> and <b>businesses</b> are under Life. Relics are kept for good, even when you are not.</p><p><b>Clans</b> are under People. Do favours, rise through the ranks, and one day you may run it.</p><p>Have children and you can carry on as one of them when you die. They inherit your things, and your reputation.</p>');
+const help = () => open('How to play', () => '<p>Press Age up to live another year. Between birthdays, use the other buttons as much as you like; most things work once a year.</p><p><b>Your creature’s own stat</b> drains every year. Top it up under Powers, or bad things happen.</p><p><b>Cover</b> is how well you pass as human. If it runs out, a hunter comes. Lie low, use your powers, or move town.</p><p><b>The years</b> matter. Jobs, events and hunters change as the centuries go by, and you can choose when to be born.</p><p><b>Half-and-halfs</b> have the powers of two creatures, and two stats to look after.</p><p><b>Expeditions</b> and <b>businesses</b> are under Life. Relics are kept for good, even when you are not.</p><p><b>Town</b> opens the map. Tap a place to go there. Neighbours remember what you do, and towns grow and change as the centuries pass.</p><p><b>The cauldron</b> and <b>beasts</b> are under Life.</p><p><b>Clans</b> are under People. Do favours, rise through the ranks, and elders get a chair on the Night Council.</p><p>You can also be <b>human</b>, from the start or partway through, if you find the right recipe. Humans can ask the right partner to turn them.</p><p>Have children and you can carry on as one of them when you die. They inherit your things, and your reputation.</p>');
 
 // ---- title page
-function home() { close(); $('game').hidden = true; $('start').hidden = false; theme('witch'); Sound.theme('witch'); $('resume').hidden = !(S && !S.dead); if (S && !S.dead) $('resume').textContent = `Continue as ${S.n}, ${S.age}`; if (newer) location.reload(); }
-$('cards').innerHTML = Object.keys(SP).map(k => `<li><button data-sp="${k}" style="background:${SP[k].bg};--k:${SP[k].a}"><i>${drawScene(k, 3, 0, '80 20 240 240')}</i><span><b>${SP[k].n}</b>${SP[k].blurb}<em>Hexpectancy: ${SP[k].span.toLocaleString('en-GB')} years</em></span></button></li>`).join('');
+function home() { close(); $('game').hidden = true; $('start').hidden = false; theme('witch'); Sound.theme('witch'); $('resume').hidden = !(S && !S.dead); if (S && !S.dead) $('resume').textContent = S.daily ? `Carry on with today’s life, ${S.age}` : `Continue as ${S.n}, ${S.age}`; const T0 = META.daily[dayKey()]; $('day').textContent = T0 && T0.a ? `Today’s life ${'★'.repeat(T0.st)}${'☆'.repeat(5 - T0.st)}` : 'Today’s life'; if (newer) location.reload(); }
+$('cards').innerHTML = [...KINDS, 'human'].map(k => `<li${k === 'human' ? ' class="hum"' : ''}><button data-sp="${k}" style="background:${SP[k].bg};--k:${SP[k].a}"><i>${drawScene(k, 3, 0, k === 'human' ? '10 40 380 215' : '80 20 240 240')}</i><span><b>${SP[k].n}</b>${SP[k].blurb}<em>Hexpectancy: ${SP[k].span.toLocaleString('en-GB')} years</em></span></button></li>`).join('');
 $('cards').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (b) born(b.dataset.sp); });
 const begin = (sp, o) => { newLife(sp, o); artKey = ''; next(); };
 function born(sp, ch) {
-  const need = ch ? ch[3] : {}, all = Object.keys(SP), named = sp || pick(all), opts = (L, on) => L.map(([v, t]) => `<option value="${v}"${v === on ? ' selected' : ''}>${t}</option>`).join('');
-  if (sp) theme(sp); const kinds = all.map(k => [k, SP[k].n]);
-  open(ch ? ch[1] : SP[sp].n, () => `<p>${ch ? ch[2] : SP[sp].blurb}</p>${sp ? '' : `<label class="lab">Creature<select id="kind">${opts(need.y0 ? kinds.filter(k => SP[k[0]].span > 700) : kinds, named)}</select></label>`}<div class="two"><label class="lab">First name<input id="fn" maxlength="18" autocomplete="off" value="${pick(NAMES.first)}"></label><label class="lab">Family name<input id="lnm" maxlength="18" autocomplete="off" value="${pick(NAMES.last[named].split(' '))}"></label></div><div class="two"><label class="lab">Other half<select id="half">${opts([...(need.half ? [] : [['', 'None']]), ...kinds.filter(k => k[0] !== sp)], need.half ? all.find(k => k !== named) : '')}</select></label><label class="lab">Born in<select id="yy">${opts(STARTS.filter(y => !need.y0 || y === need.y0).map(y => [y, `${y}: ${ERAS[eraOf(y)][1]}`]), need.y0 || 2000)}</select></label></div><label class="lab">Known as<select id="pr"><option>she</option><option>he</option><option>they</option></select></label>`
+  if (S && S.daily) unpark();
+  const need = ch ? ch[3] : {}, all = KINDS, named = sp || pick(all), opts = (L, on) => L.map(([v, t]) => `<option value="${v}"${v === on ? ' selected' : ''}>${t}</option>`).join('');
+  if (sp) theme(sp); const kinds = all.map(k => [k, SP[k].n]), hum = sp === 'human';
+  open(ch ? ch[1] : SP[sp].n, () => `<p>${ch ? ch[2] : SP[sp].blurb}</p>${sp ? '' : `<label class="lab">Creature<select id="kind">${opts(need.y0 ? kinds.filter(k => SP[k[0]].span > 700) : need.half ? kinds : [...kinds, ['human', 'Human']], named)}</select></label>`}<div class="two"><label class="lab">First name<input id="fn" maxlength="18" autocomplete="off" value="${pick(hum ? NAMES.human : NAMES.first)}"></label><label class="lab">Family name<input id="lnm" maxlength="18" autocomplete="off" value="${pick(NAMES.last[named].split(' '))}"></label></div><div class="two"><label class="lab"${hum ? ' hidden' : ''}>Other half<select id="half">${opts([...(need.half ? [] : [['', 'None']]), ...kinds.filter(k => k[0] !== sp)], need.half ? all.find(k => k !== named) : '')}</select></label><label class="lab">Born in<select id="yy">${opts(STARTS.filter(y => !need.y0 || y === need.y0).map(y => [y, `${y}: ${ERAS[eraOf(y)][1]}`]), need.y0 || 2000)}</select></label></div><label class="lab">Known as<select id="pr"><option>she</option><option>he</option><option>they</option></select></label>`
     + (S && !S.dead ? `<p>This ends your current life as ${esc(S.n)}.</p>` : '') + opt('Be born', () => { const k = sp || $('kind').value; let h = $('half').value; if (h === k) h = need.half ? all.find(x => x !== k) : ''; begin(k, { n: $('fn').value.trim(), ln: $('lnm').value.trim(), pr: $('pr').value, sp2: h, y0: +$('yy').value, chal: ch ? ch[0] : null }); }));
 }
-$('random').onclick = () => { const sp = pick(Object.keys(SP)); S && !S.dead ? born(sp) : begin(sp, { y0: pick(STARTS), sp2: chance(.15) ? pick(Object.keys(SP)) : '' }); };
+$('day').onclick = dailyScreen;
+$('random').onclick = () => { const sp = chance(.08) ? 'human' : pick(KINDS); if (S && S.daily) unpark(); S && !S.dead ? born(sp) : begin(sp, { y0: pick(STARTS), sp2: chance(.15) ? pick(KINDS) : '' }); };
 $('resume').onclick = next; $('fams').onclick = () => families(); $('chals').onclick = challenges; $('achs').onclick = collection;
 function sounds() { for (const b of document.querySelectorAll('.snd')) { b.setAttribute('aria-pressed', Sound.on); b.querySelector('path:last-child').setAttribute('d', Sound.on ? 'M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11' : 'M16.500 9.500l5 5M21.500 9.500l-5 5'); } }
 for (const b of document.querySelectorAll('.snd')) b.onclick = () => { Sound.toggle(); sounds(); };
@@ -210,12 +280,12 @@ if (kept === 'wait' || kept === 'yes') {
 // the save as text: H1. and then squeezed JSON
 const squeeze = async (bytes, S2) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(S2)).arrayBuffer());
 async function pack() {
-  const life = S && !S.dead ? { ...S, log: [S.log[0], ...S.log.slice(1).slice(-14)] } : null;
-  const b = await squeeze(new TextEncoder().encode(JSON.stringify({ S: life, META })), new CompressionStream('deflate-raw'));
+  const own = S && S.daily ? META.park : S, life = own && !own.dead ? { ...own, log: [own.log[0], ...own.log.slice(1).slice(-14)] } : null;
+  const b = await squeeze(new TextEncoder().encode(JSON.stringify({ S: life, META: { ...META, park: null } })), new CompressionStream('deflate-raw'));
   return 'H1.' + btoa(Array.from(b, x => String.fromCharCode(x)).join(''));
 }
 // a code can come from anywhere, so nothing in it is trusted: no markup, only real numbers, only names the game knows
-const tidy = v => typeof v === 'string' ? v.replace(/[<>"&]/g, '').slice(0, 600) : typeof v === 'number' ? (Number.isFinite(v) ? v : 0) : Array.isArray(v) ? v.slice(0, 400).map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w$]{1,24}$/.test(k) && k !== '__proto__').map(([k, x]) => [k, tidy(x)])) : v === true || v === false ? v : null;
+const tidy = v => typeof v === 'string' ? v.replace(/[<>"&]/g, '').slice(0, 600) : typeof v === 'number' ? (Number.isFinite(v) ? v : 0) : Array.isArray(v) ? v.slice(0, 400).map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w$ ’-]{1,24}$/.test(k) && k !== '__proto__').map(([k, x]) => [k, tidy(x)])) : v === true || v === false ? v : null;
 const num = (o, ks) => ks.every(k => typeof o[k] === 'number');
 function goodLife(L) {
   return !!L && Object.hasOwn(SP, L.sp) && num(L, ['age', 'h', 'm', 'w', 'l', 's', 'c', 'k', 'gold', 'grade', 'home', 'jail', 'uni', 'nid', 'look', 'gen', 'deg']) && !L.dead && ['n', 'ln', 'pr', 'town'].every(k => typeof L[k] === 'string')
@@ -228,7 +298,11 @@ function goodLife(L) {
 function neat(L) {
   const int = (o, max) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => ['tone', 'hair', 'cut', 'wear', 'acc'].includes(k) && Number.isInteger(v) && v >= 0 && v < max)), txt = v => typeof v === 'string' ? v : '';
   L.sp2 = Object.hasOwn(SP, L.sp2 || '') && L.sp2 !== L.sp ? L.sp2 : ''; L.o = int(L.o, 12); if (!Number.isInteger(L.y0)) delete L.y0; if (!Number.isFinite(L.s2)) L.s2 = 75; L.st = L.st && typeof L.st === 'object' ? Object.fromEntries(Object.entries(L.st).filter(([, v]) => Number.isFinite(v))) : {};
-  if (!L.clan || !num(L.clan, ['r', 'st', 'pow']) || ![0, 1, 2, 3, 4, 5].includes(L.clan.r)) L.clan = null; L.hl = (Array.isArray(L.hl) ? L.hl : []).filter(h => h && txt(h.n) && ['h', 'm', 'w', 'l', 's', 'c', 'gold'].includes(h.k) && num(h, ['v'])).slice(0, 6); L.biz = (Array.isArray(L.biz) ? L.biz : []).filter((b, i, A) => b && BIZ.some(x => x[0] === b.id) && num(b, ['rep', 'y']) && [1, 2, 3, 4, 5].includes(b.lv) && A.findIndex(x => x && x.id === b.id) === i).slice(0, 3); L.line = txt(L.line); L.chal = txt(L.chal); for (const p of L.ppl) if (!Object.hasOwn(SP, p.sp2 || '')) p.sp2 = ''; return L;
+  if (!L.clan || !num(L.clan, ['r', 'st', 'pow']) || ![0, 1, 2, 3, 4, 5].includes(L.clan.r)) L.clan = null; L.hl = (Array.isArray(L.hl) ? L.hl : []).filter(h => h && txt(h.n) && ['h', 'm', 'w', 'l', 's', 'c', 'gold'].includes(h.k) && num(h, ['v'])).slice(0, 6); L.biz = (Array.isArray(L.biz) ? L.biz : []).filter((b, i, A) => b && BIZ.some(x => x[0] === b.id) && num(b, ['rep', 'y']) && [1, 2, 3, 4, 5].includes(b.lv) && A.findIndex(x => x && x.id === b.id) === i).slice(0, 3); { const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, only = (o, ok) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => ok(k) && Number.isFinite(v) && v > 0));
+    L.bag = only(L.bag, k => Object.hasOwn(ING, k)); L.pot = only(L.pot, k => REC.some(x => x[0] === k)); if (!Number.isFinite(L.off)) L.off = 0; if (L.age >= 18 && L.age - L.off < 18) L.off = L.age - 18; if (!TOWNS.includes(L.mayor)) L.mayor = null; if (!TOWNS.includes(L.town)) L.town = TOWNS[0]; delete L.daily; delete L.goal;
+    L.tw = Object.fromEntries(Object.entries(obj(L.tw)).filter(([t, T]) => TOWNS.includes(t) && T && num(T, ['g', 'me', 'y']) && Array.isArray(T.nb) && T.nb.length === 5 && Object.keys(NB).every((k, i) => { const p = T.nb[i]; return p && p.k === k && typeof p.n === 'string' && num(p, ['a', 'r']) && (!p.odd || KINDS.includes(p.odd)); })));
+    const C = L.cn; if (!C || !KINDS.every(k => Number.isFinite(obj(C.rel)[k])) || !Array.isArray(C.laws) || !C.laws.every(motionOf) || C.m && !motionOf(C.m)) L.cn = null; for (const p of L.ppl || []) if (p.role === 'pet') { if (!Object.hasOwn(BEAST, p.kind || '')) p.kind = 'own'; if (p.kind2 && !Object.hasOwn(BEAST, p.kind2)) delete p.kind2; if (!Number.isFinite(p.tr)) p.tr = 0; } }
+  L.line = txt(L.line); L.chal = txt(L.chal); for (const p of L.ppl) if (!Object.hasOwn(SP, p.sp2 || '')) p.sp2 = ''; return L;
 }
 function neatLines(M) {
   const out = {}; for (const [id, L] of Object.entries(M && typeof M === 'object' ? M : {}).slice(0, 12)) if (/^\w{2,24}$/.test(id) && L && typeof L.ln === 'string' && Number.isFinite(L.rep) && Array.isArray(L.m)) out[id] = { ln: L.ln, rep: L.rep, t: +L.t || 0, ban: (Array.isArray(L.ban) ? L.ban : []).filter(t => TOWNS.includes(t)), m: L.m.filter(p => p && Object.hasOwn(SP, p.sp) && num(p, ['b', 'a', 'look']) && ['n', 'why', 'r'].every(k => typeof p[k] === 'string')).map(p => neat({ ...p, ppl: [], w: typeof p.w === 'string' ? p.w : '', k: (Array.isArray(p.k) ? p.k : []).filter(x => typeof x === 'string') })) }; return out;
@@ -238,7 +312,7 @@ async function unpack(t) {
   try {
     const raw = await squeeze(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')); if (raw.length > 4e6) return null;
     const o = tidy(JSON.parse(new TextDecoder().decode(raw))), M = o.META; if (!M || typeof M !== 'object') return null;
-    return { S: goodLife(o.S) ? neat(o.S) : null, META: { ach: M.ach || {}, done: M.done || {}, chal: M.chal || {}, relics: M.relics || {}, lines: neatLines(M.lines), graves: (Array.isArray(M.graves) ? M.graves : []).filter(g => g && Object.hasOwn(SP, g.sp) && num(g, ['a', 'g', 'look']) && ['n', 'why', 'r'].every(k => typeof g[k] === 'string')) } };
+    return { S: goodLife(o.S) ? neat(o.S) : null, META: { ach: M.ach || {}, done: M.done || {}, chal: M.chal || {}, relics: M.relics || {}, rec: M.rec || {}, daily: Object.fromEntries(Object.entries(M.daily || {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && v && num(v, ['st', 'a', 's']) && v.st >= 0 && v.st <= 5)), lines: neatLines(M.lines), graves: (Array.isArray(M.graves) ? M.graves : []).filter(g => g && Object.hasOwn(SP, g.sp) && num(g, ['a', 'g', 'look']) && ['n', 'why', 'r'].every(k => typeof g[k] === 'string')) } };
   } catch (e) { return null; }
 }
 // graves and achievements from both copies are kept. The life in the code replaces the one here only if the player says so
@@ -247,10 +321,12 @@ function join(o, life) {
   for (const k in SP) if (o.META.done[k]) META.done[k] = 1;
   for (const c of CHAL) if (o.META.chal[c[0]]) META.chal[c[0]] = 1;
   for (const r of RELICS) if (o.META.relics[r.id]) META.relics[r.id] = 1;
+  for (const x of REC) if (o.META.rec[x[0]]) META.rec[x[0]] = 1;
+  for (const k in o.META.daily) if (!(META.daily[k] || {}).a) META.daily[k] = o.META.daily[k];
   for (const i in o.META.lines) if (!META.lines[i] || META.lines[i].m.length < o.META.lines[i].m.length) META.lines[i] = o.META.lines[i];
   const id = g => [g.n, g.sp, g.a, g.look].join(), have = new Set(META.graves.map(id));
   META.graves = [...META.graves, ...o.META.graves.filter(g => !have.has(id(g)))].slice(0, 40);
-  if (life && o.S) { S = o.S; mend(); artKey = ''; } save();
+  if (life && o.S) { if (S && S.daily) unpark(); S = o.S; mend(); artKey = ''; } save();
 }
 function carry() {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, after = 'After that it works without internet, and gets every new version by itself whenever you’re online.';
@@ -260,11 +336,11 @@ function carry() {
     : `<p>${ios ? 'Tap the Share button in Safari, then Add to Home Screen. Open it from there once while you’re online, so it can save itself.' : 'Open your browser’s menu and pick Install, or Add to Home screen.'} ${after}</p>`)
     + (installable ? `<p id="kept" role="status">${KEEP[kept]()}</p>` : '')
     + '<h3>Your save</h3><p>Every copy of the game keeps its own save. Copy yours as a code here, and paste it there.</p><textarea id="code" rows="3" spellcheck="false" placeholder="Paste a code here" aria-label="Save code"></textarea><p id="note" role="status"></p>'
-    + opt('Copy my save', async () => { const box = $('code'), t = await pack(); box.value = t; box.select(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (x) {} } $('note').textContent = ok ? 'Copied. Paste it into the other copy of the game.' : 'Copy the code from the box, all of it.'; })
+    + opt('Copy my save', async () => { const box = $('code'), t = await pack(); box.value = t; box.select(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (x) {} } note().textContent = ok ? 'Copied. Paste it into the other copy of the game.' : 'Copy the code from the box, all of it.'; })
     + opt('Load this code', async () => {
-      const o = await unpack($('code').value); if (!o) { $('note').textContent = 'That code doesn’t work. Copy it again, all of it.'; return; }
+      const o = await unpack($('code').value); if (!o) { note().textContent = 'That code doesn’t work. Copy it again, all of it.'; return; }
       const ok = life => { join(o, life); home(); if (life && o.S) next(); };
-      if (o.S && S && !S.dead) open('Two lives', () => `<p>The code holds the life of ${esc(o.S.n)} ${esc(o.S.ln)}, ${o.S.age}. You are in the middle of being ${esc(S.n)} ${esc(S.ln)}, ${S.age}. Only one can carry on.</p>` + opt(`Carry on as ${o.S.n}`, () => ok(true)) + opt(`Stay ${S.n}`, () => ok(false), { sub: 'Graves and achievements from the code are still added' }));
+      if (S && S.daily) unpark(); if (o.S && S && !S.dead) open('Two lives', () => `<p>The code holds the life of ${esc(o.S.n)} ${esc(o.S.ln)}, ${o.S.age}. You are in the middle of being ${esc(S.n)} ${esc(S.ln)}, ${S.age}. Only one can carry on.</p>` + opt(`Carry on as ${o.S.n}`, () => ok(true)) + opt(`Stay ${S.n}`, () => ok(false), { sub: 'Graves and achievements from the code are still added' }));
       else ok(true);
     }));
 }
@@ -272,7 +348,7 @@ $('get').onclick = carry;
 
 function boot(d) {
   if (!d || !d.META) { try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; } }
-  if (d && d.META) { META = d.META; S = d.S; mend(); }
+  if (d && d.META) { META = d.META; S = d.S; mend(); mendMeta(); if (META.park && !(S && S.daily)) META.park = null; }
   home(); if (d && d.playing && S && !S.dead) next();
 }
 const hot = window.claude && window.claude.hot;
