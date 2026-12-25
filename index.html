@@ -4,7 +4,7 @@
 <meta name="description" content="Hexpectancy is a life sim about monsters. Be born as one of twelve creatures, or half of two, anywhere from 1400 to today, and live year by year: school, work, friends, love, powers, clans and crime, all while passing as human. Plays offline, on phones and computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#4a2366">
-<meta name="version" content="d28d4146">
+<meta name="version" content="cc797884">
 <meta name="apple-mobile-web-app-title" content="Hexpectancy">
 <link rel="manifest" href="manifest.webmanifest?v=49a8f1a7">
 <link rel="icon" href="icon.png?v=bd6a63f9">
@@ -31,7 +31,11 @@ dialog :focus-visible,.paper :focus-visible{outline-color:var(--ink)}
 svg{display:block;width:100%;height:100%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><script>
+// Just after an update, GitHub can hand out an old page with new scripts. If the game didn't start, fetch the page again, once
+addEventListener('load', () => { if (!window.started && !/[?&]again=/.test(location.search)) location.replace(location.pathname + '?again=' + Date.now()); });
+</script>
+</head><body>
 
 <style>
 #start{min-height:100%;padding:clamp(20px,4vw,48px) max(16px,4vw)}
@@ -136,5 +140,5 @@ textarea{display:block;width:100%;margin:0 0 10px;padding:8px 12px;border-radius
 </style>
 <dialog id="dlg" aria-labelledby="dt"><div id="dh"><h2 id="dt"></h2><button id="dx">Close</button></div><div id="db"></div></dialog>
 
-<script src="data.js?v=35f12402"></script><script src="eras.js?v=42b8b9cf"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=4eb5498c"></script><script src="engine.js?v=e6121644"></script><script src="art.js?v=9bfc5e75"></script><script src="sound.js?v=011cf1e0"></script><script src="games.js?v=4b0bf582"></script><script src="ui.js?v=8b7c78d3"></script>
+<script src="data.js?v=35f12402"></script><script src="eras.js?v=42b8b9cf"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=4eb5498c"></script><script src="engine.js?v=e6121644"></script><script src="art.js?v=9bfc5e75"></script><script src="sound.js?v=011cf1e0"></script><script src="games.js?v=4b0bf582"></script><script src="ui.js?v=facf4abd"></script>
 </body></html>

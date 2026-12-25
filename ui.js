@@ -256,4 +256,5 @@ function boot(d) {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ ...state(), playing: !$('game').hidden }));
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+window.started = true; if (/[?&]again=/.test(location.search)) try { history.replaceState(null, '', location.pathname); } catch (e) {}
 }
