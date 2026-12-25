@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hexpectancy</title>
+<meta name="description" content="Hexpectancy is a life sim about monsters. Be born as a vampire, werewolf, witch, ghost, faerie, merfolk, demon or dragon, and live year by year: school, work, friends, love, powers and crime, all while passing as human. Plays offline, on phones and computers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4a2366">
+<meta name="version" content="6d88603f">
+<meta name="apple-mobile-web-app-title" content="Hexpectancy">
+<link rel="manifest" href="manifest.webmanifest?v=49a8f1a7">
+<link rel="icon" href="icon.png?v=bd6a63f9">
+<link rel="apple-touch-icon" href="icon.png?v=bd6a63f9">
+<style>
+@font-face{font-family:"Grenze Gotisch";font-weight:700;font-display:swap;src:url(fonts/grenze-gotisch-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Grenze Gotisch";font-weight:700;font-display:swap;src:url(fonts/grenze-gotisch-latin-ext-700.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-400.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-500.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-700.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F}
+:root{color-scheme:light;--bg:#4a2366;--pale:#f3eaf9;--ink:#210c33;--a:#cdf070;--good:#17653a;--bad:#a3182b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:17px/1.45 "Alegreya Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;line-height:1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px;background:none}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+dialog :focus-visible,.paper :focus-visible{outline-color:var(--ink)}
+svg{display:block;width:100%;height:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#start{min-height:100%;padding:clamp(20px,4vw,48px) max(16px,4vw)}
+#start>*{max-width:1100px;margin-inline:auto}
+#start header{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between;margin-bottom:22px}
+#start h1{font-size:clamp(46px,9vw,84px)}
+#start #keep{flex-basis:100%;margin:0;max-width:none;font-size:16px}#keep:empty{display:none}
+#start header p{margin:8px 0 0;max-width:46ch;font-size:19px}
+.big{background:var(--a);color:var(--ink);font-weight:700;font-size:19px;padding:12px 22px;min-height:52px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.line{border:2px solid #ffffff80}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0;list-style:none}
+#cards button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;height:100%;padding:0;text-align:left;color:#fff;overflow:hidden;border-radius:16px;transition:transform .15s}
+#cards button:hover{transform:translateY(-4px)}
+#cards i{display:block;flex:none;aspect-ratio:1;overflow:hidden}
+#cards span{display:block;padding:12px 14px 16px;font-size:16px;line-height:1.35}
+#cards em{display:block;font-style:normal;font-weight:700;color:var(--k);margin-top:8px}
+#cards b{display:block;font:700 28px/1 "Grenze Gotisch",Georgia,serif;margin-bottom:6px}
+@media(max-width:820px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#cards span{font-size:15px;padding:10px 12px 14px}}
+</style>
+<main id="start">
+  <header><div><h1>Hexpectancy</h1><p>You are born, you grow up, you make poor decisions. You just happen to be a monster while you do it.</p></div>
+  <div class="row"><button class="big" id="random">Be born at random</button><button class="line" id="resume" hidden>Continue</button><button class="line" id="yard1">Graveyard</button><button class="line" id="get">Download</button></div><p id="keep" role="status"></p></header>
+  <ul id="cards"></ul>
+</main>
+
+<style>
+#game{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}
+#scene{position:relative;height:clamp(150px,27vh,230px);overflow:hidden}
+#who{position:absolute;inset:auto 0 0;padding:44px 16px 10px;background:linear-gradient(transparent,#000000b8);display:flex;align-items:end;justify-content:space-between;gap:12px}
+#who h2{font-size:clamp(26px,6vw,34px)}#who p{margin:3px 0 0;font-size:16px;line-height:1.25}
+#who strong{font-size:18px;white-space:nowrap;text-align:right}
+#menu{position:absolute;top:10px;right:10px;background:#000000a6;font-size:15px}
+#bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px;padding:10px 16px 12px;margin:0}
+#bars div{font-size:15px;line-height:1.2}#bars dt{display:flex;justify-content:space-between}#bars dd{margin:3px 0 0;height:8px;border-radius:4px;background:#0000004d;overflow:hidden}
+#bars dd i{display:block;height:100%;border-radius:4px;background:var(--a);transition:width .35s}
+#bars .low dt{font-weight:700}#bars .low dd{background:#fff;}#bars .low dd i{background:#e0142f}
+.paper{background:var(--pale);color:var(--ink)}
+#log{overflow-y:auto;padding:14px 16px 20px;overscroll-behavior:contain}
+#log section{max-width:66ch;margin:0 auto 14px}#log h3{font-size:24px;margin-bottom:3px}#log p{margin:0 0 4px}
+.good{color:var(--good);font-weight:500}.bad{color:var(--bad);font-weight:500}.end{font-weight:700;font-size:20px}
+#dock{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr 1fr;gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+#dock button{padding:6px 2px;font-size:15px;line-height:1.1;font-weight:500;display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px}
+#dock button:hover{background:#ffffff1f}
+#dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#dock .age{background:var(--a)!important;color:var(--ink);font-weight:700;font-size:20px}
+#dock .age small{font-size:14px;font-weight:500}
+#skip{grid-column:1/-1;min-height:44px!important;background:#ffffff24}
+@media(min-width:900px){
+ #game{grid-template:minmax(0,1fr) auto auto/minmax(330px,42%) minmax(0,1fr)}
+ #scene{height:auto;grid-area:1/1}#bars{grid-area:2/1/4/2;grid-template-columns:repeat(2,minmax(0,1fr));padding:18px 22px 24px;gap:14px 24px}#bars div{font-size:17px}
+ #log{grid-area:1/2/3/3;padding:26px 32px}#dock{grid-area:3/2;padding:12px 20px 16px;align-self:end}
+}
+</style>
+<main id="game" hidden>
+  <div id="scene"><div id="art"></div><button id="menu">Menu</button><div id="who"><div><h2 id="nm"></h2><p id="sub"></p></div><strong id="gold"></strong></div></div>
+  <dl id="bars"></dl>
+  <div id="log" class="paper" tabindex="0" aria-label="Your life so far" aria-live="polite"></div>
+  <nav id="dock"></nav>
+</main>
+
+<style>
+#art{position:absolute;inset:0}
+@media(max-width:899px){#scene{height:auto}#art{position:relative;height:clamp(120px,23vh,210px);overflow:hidden}#art svg{height:calc(100% + 32px);margin-top:-32px}#who{position:static;background:var(--bg);padding:9px 16px 0}}
+dialog{border:0;padding:0;width:min(520px,calc(100vw - 24px));max-height:86%;border-radius:20px;background:var(--pale);color:var(--ink);box-shadow:0 20px 60px #0009;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0000008c}
+#dh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 8px}#dh h2{font-size:32px}
+#dh button{background:#00000014;font-weight:500}
+#db{overflow-y:auto;padding:4px 20px 20px}
+#db>p{margin:6px 0 14px;font-size:19px}
+#db h3{font-size:23px;margin:16px 0 8px}
+.opt{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--bg);color:#fff;margin:0 0 8px;padding:10px 16px;font-weight:500;line-height:1.25}
+.opt small{display:block;font-size:15px;font-weight:400;opacity:.92}.opt em{flex:none;font-style:normal;white-space:nowrap;font-size:15px}
+.opt:disabled{opacity:1;background:#00000014;color:var(--ink)}
+.opt:hover:not(:disabled){filter:brightness(1.18)}
+.del{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;list-style:none}
+.del li{padding:3px 11px;border-radius:99px;background:#fff;font-weight:700;font-size:15px}
+.mini{height:8px;border-radius:4px;background:#ffffff40;margin-top:6px;overflow:hidden}.mini i{display:block;height:100%;background:var(--a)}
+.lab{display:block;margin:0 0 12px;font-weight:500}.lab input,.lab select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.pic{height:190px;margin:0 -20px 12px;overflow:hidden}
+.stone{display:flex;gap:12px;align-items:center;margin-bottom:10px;line-height:1.3}.stone i{flex:0 0 64px;height:64px;border-radius:32px 32px 6px 6px;overflow:hidden}.stone small{display:block;font-size:15px}
+.ach{margin:0 0 8px;line-height:1.3}.ach.off{opacity:.68}.ach b{display:block}
+textarea{display:block;width:100%;margin:0 0 10px;padding:8px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:16px/1.4 monospace;resize:vertical}
+#db a{color:var(--ink);font-weight:700}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div id="dh"><h2 id="dt"></h2><button id="dx">Close</button></div><div id="db"></div></dialog>
+
+<script src="data.js?v=35cbecb6"></script><script src="engine.js?v=4a8a8a47"></script><script src="art.js?v=cded3dc0"></script><script src="ui.js?v=fb13bb8c"></script>
+</body></html>

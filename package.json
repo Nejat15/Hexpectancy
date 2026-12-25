@@ -1,0 +1,11 @@
+{
+  "name": "hexpectancy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A life sim where you are born, grow up and make poor decisions, as a monster.",
+  "scripts": {
+    "build": "node tools/stamp.js",
+    "test": "node test/lives.js && node tools/stamp.js --check",
+    "start": "npx --yes http-server -p 8000 -c-1"
+  }
+}

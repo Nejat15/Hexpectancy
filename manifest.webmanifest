@@ -1,0 +1,16 @@
+{
+  "name": "Hexpectancy",
+  "short_name": "Hexpectancy",
+  "description": "A life sim where you are born, grow up and make poor decisions, as a monster.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#4a2366",
+  "theme_color": "#4a2366",
+  "categories": ["games", "simulation"],
+  "icons": [
+    { "src": "icon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
