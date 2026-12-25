@@ -7,6 +7,7 @@ const chk = (e, w) => (e||'').split(' ').forEach(t => { if (t && !/^([hmwlsckpfv
 EV.forEach(e => { e[4].forEach(c => { if (!Array.isArray(c[1])) bad.push(e[3]); c[1].forEach(o => { if (o.length !== 3) bad.push('len ' + o); chk(o[2], e[3]); }); }); });
 Object.entries(POW).forEach(([k, v]) => v.forEach(p => p[3].forEach(o => chk(o[2], k + p[0]))));
 console.log('events', EV.length, 'lint', bad);
+const all = JSON.stringify(EV); EV.forEach(e => { if (e[5] && !all.includes('flag:' + e[5].if)) bad.push('nothing leads to ' + e[5].if); if (e[1] > e[2]) bad.push('impossible age ' + e[3]); });
 if (Object.keys(EVID).length !== EV.length) bad.push('two events share a text');
 const out = {}, whys = {}; let undefd = 0;
 for (const mode of ['idle', 'active']) for (const sp of Object.keys(SP)) {

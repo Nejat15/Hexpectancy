@@ -48,6 +48,8 @@ npm start        # optional, tries your changes at http://localhost:8000
 
 Events are the list called `EV` in `data.js`. Each one has a creature (or `'*'` for everyone), the youngest and oldest age it can happen, the text, and the choices. Every choice has one or more outcomes: how likely it is, what happens, and what it changes. The short codes for changes are explained at the top of the file.
 
+A choice can also come back years later: give its outcome a mark such as `flag:glow`, then end the later event with `{ if: 'glow' }`.
+
 ## Made with
 
 The fonts Grenze Gotisch and Alegreya Sans (SIL Open Font License). Their licences are in `licenses/`.

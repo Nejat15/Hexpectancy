@@ -60,7 +60,7 @@ function fx(str, ctx) {
     if (k === 'friend') addFriend();
     else if (k === 'special') S.s = +v;
     else if (k === 'cover') S.c = +v;
-    else if (k === 'flag') S.flags[v] = 1;
+    else if (k === 'flag') S.flags[v] = S.age || 1;
     else if (k === 'jail') gaol(+v);
     else if (k === 'fired' && S.job) { log(`You lost your job as ${title()}.`, 'bad'); S.job = null; }
     else if (k === 'moved') { S.town = pick(TOWNS.filter(t => t !== S.town)); S.c = clamp(S.c + 25); log(`You moved to ${S.town} and started again.`); }
@@ -196,12 +196,13 @@ function drawEvent() {
   const pool = [];
   EV.forEach((e, i) => {
     if (e[0] !== '*' && e[0] !== S.sp) return; if (S.age < e[1] || S.age > e[2]) return;
-    const seen = S.seen[evKey(e[3])]; if (seen && (S.age < 18 || S.age - seen < 25)) return;
+    const seen = S.seen[evKey(e[3])]; if (seen && (S.age < 18 || S.age - seen < 45)) return;
     if (JSON.stringify(e).includes('{friend}') && !fr.length) return;
-    const w = e[0] === '*' ? 1 : 2.2; for (let n = 0; n < w * 5; n++) pool.push(i);
+    const back = e[5] && e[5].if, since = back && S.age - S.flags[back]; if (back && (seen || !(since >= 8) || since > 50 && !e[5].ever)) return; // something you did long ago, once per life
+    const w = back ? 6 : (e[0] === '*' ? 1 : 2.2) * (seen ? .2 : 1); for (let n = 0; n < w * 5; n++) pool.push(i);     // new ones first
   });
   if (!pool.length) return null;
-  const i = evKey(EV[pick(pool)][3]); S.seen[i] = S.age;
+  const i = evKey(EV[pick(pool)][3]); S.seen[i] = S.age; const mark = EV[EVID[i]][5]; if (mark) delete S.flags[mark.if];
   const f = fr.length ? pick(fr) : null;
   return { i, f: f && f.id, fn: f && f.n };
 }
