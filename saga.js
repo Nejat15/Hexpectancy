@@ -98,7 +98,7 @@ const CHAL = [
   ['home', 'Home bird', 'Reach 300 as a vampire without ever moving town.', { sp: 'vampire' }, () => S.age >= 300, () => S.st.moves],
   ['nice', 'Nice work', 'Become Archduke as a demon, with very good karma.', { sp: 'demon' }, () => lvl('d1', 3) && S.k >= 50],
   ['quiet', 'Good dog', 'Reach 84 as a werewolf without a hunter ever finding you.', { sp: 'werewolf' }, () => S.age >= 84, () => S.st.hunters],
-  ['pile', 'The big pile', 'Hold 2,000,000 gold as a dragon.', { sp: 'dragon' }, () => S.gold >= 2e6],
+  ['pile', 'The big pile', 'Hold 5,000,000 gold as a dragon.', { sp: 'dragon' }, () => S.gold >= 5e6],
   ['idle', 'Never worked a day', 'Reach 100 as a witch without ever having a job.', { sp: 'witch' }, () => S.age >= 100, () => S.st.jobs],
   ['hold', 'Hold on', 'Reach 400 as a ghost.', { sp: 'ghost' }, () => S.age >= 400],
   ['court', 'Popular vote', 'Have five friends who adore you, all at once, as a faerie.', { sp: 'fae' }, () => living('friend').filter(p => p.r >= 80).length >= 5],

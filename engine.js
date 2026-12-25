@@ -1,6 +1,6 @@
 // Rules. No page code in here, so it can be tested on its own.
 let S = null;                                   // the current life, plain JSON
-let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {} };   // kept between lives
+let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {}, relics: {} };   // kept between lives
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], between = (a, b) => a + rnd(b - a + 1);
 const chance = p => Math.random() < p, clamp = v => Math.max(0, Math.min(100, Math.round(v)));
 const gold = n => Math.round(n).toLocaleString('en-GB') + ' gold';
@@ -31,10 +31,11 @@ const partner = () => living('partner', 'spouse')[0];
 
 function newLife(sp, o = {}) {
   S = {
-    v: 2, sp, sp2: o.sp2 && o.sp2 !== sp ? o.sp2 : '', y0: o.y0 || 2000, s2: between(65, 90), st: {}, clan: null, hl: [], o: {}, chal: o.chal || null, line: o.line || 'l' + Date.now().toString(36) + rnd(1e6).toString(36), n: o.n || pick(NAMES.first), ln: o.ln || pick(NAMES.last[sp].split(' ')), pr: o.pr || pick(['she', 'he', 'they']), town: o.town || pick(TOWNS),
+    v: 2, sp, sp2: o.sp2 && o.sp2 !== sp ? o.sp2 : '', y0: o.y0 || 2000, s2: between(65, 90), st: {}, clan: null, hl: [], o: {}, biz: [], chal: o.chal || null, line: o.line || 'l' + Date.now().toString(36) + rnd(1e6).toString(36), n: o.n || pick(NAMES.first), ln: o.ln || pick(NAMES.last[sp].split(' ')), pr: o.pr || pick(['she', 'he', 'they']), town: o.town || pick(TOWNS),
     age: 0, h: between(70, 100), m: between(60, 95), w: between(20, 90), l: between(20, 90), s: between(65, 90), c: between(75, 95), k: 0, gold: 0,
     ppl: [], log: [], used: {}, seen: {}, flags: {}, items: [], job: null, deg: 0, uni: 0, grade: between(45, 75), home: -1, jail: 0, ail: null, ev: null, dead: null, fresh: [], nid: 1, look: rnd(1e6), gen: o.gen || 1
   };
+  for (const d of DEST) if (setDone(d)) { const [k, v] = d.perk; if (k === 'gold') S.gold += v; else if (k === 'k') S.k += v; else S[k] = clamp(S[k] + v); }   // full sets in the cabinet
   const A = Math.round(spanOf(sp) * .18) + 12, other = S.sp2 || sp;
   if (!o.heir) {
     for (const i in META.lines) if (!META.lines[i].m.length) delete META.lines[i];
@@ -61,6 +62,7 @@ function fx(str, ctx) {
       else if (k === 'p') living('mother', 'father').forEach(p => p.r = clamp(p.r + v));
       else if (k === 'f') { const f = ctx && ctx.f && S.ppl.find(p => p.id === ctx.f); (f ? [f] : living('friend')).forEach(p => p.r = clamp(p.r + v)); }
       else if (k === 'clan') { if (S.clan) S.clan.st = clamp(S.clan.st + v); }
+      else if (k === 'kid') { const p = ctx && ctx.kid && S.ppl.find(p => p.id === ctx.kid); if (p) p.r = clamp(p.r + v); }
       else if (k === 'riv') { const p = living('rival')[0]; if (p) p.r = clamp(p.r + v); }
       else if (k === 'v') { const p = partner(); if (p) p.r = clamp(p.r + v); }
       else { S[k] = clamp(S[k] + v); if (k === 'h' && S.age < 13) S.h = Math.max(12, S.h); }
@@ -103,18 +105,20 @@ function finish() { // called once per death
   META.graves.length = Math.min(META.graves.length, 40); enterLine();
 }
 
-function heirs() { return S.ppl.filter(p => p.role === 'child' && p.alive && SP[p.sp]); }
+function heirs() { const L = r => S.ppl.filter(p => p.role === r && p.alive && SP[p.sp]), c = L('child'); return c.length ? c : L('grandchild'); }   // children first
 function playHeir(id) {
   const old = S, k = old.ppl.find(p => p.id === id), kids = heirs();
   const share = Math.round(old.gold / Math.max(1, kids.length));
   newLife(k.sp, { heir: 1, sp2: k.sp2, y0: old.y0 + old.age - k.a, chal: old.chal && chal(old.chal) && !Object.keys(chal(old.chal)[3]).length ? old.chal : null, line: old.line, n: k.n, ln: old.ln, town: old.town, gen: old.gen + 1 });
   S.age = k.a; S.gold = share; S.look = k.id * 7919 + old.look; S.home = k.a >= 18 && k.sp === old.sp ? old.home : -1;
-  const role = old.pr === 'he' ? 'father' : old.pr === 'she' ? 'mother' : 'parent';
+  const grand = k.role === 'grandchild' ? 'grand' : '', role = grand + (old.pr === 'he' ? 'father' : old.pr === 'she' ? 'mother' : 'parent');
   S.ppl.push({ id: S.nid++, n: old.n, ln: old.ln, role, sp: old.sp, sp2: old.sp2, a: old.age, r: k.r, alive: false, knows: true });
   const sp = old.ppl.find(p => p.role === 'spouse' && p.alive);
-  if (sp) S.ppl.push({ ...sp, id: S.nid++, role: 'parent', r: between(55, 85) });
-  kids.filter(p => p.id !== id).forEach(p => S.ppl.push({ ...p, id: S.nid++, role: 'sibling', r: between(40, 80) }));
-  log(`You are ${S.n} ${S.ln}, child of ${old.n}. You inherited ${gold(share)}${S.home >= 0 ? `, the ${SP[S.sp].homes[S.home].toLowerCase()}` : ''} and a lot of unanswered post.`);
+  if (sp) S.ppl.push({ ...sp, id: S.nid++, role: grand + 'parent', r: between(55, 85) });
+  kids.filter(p => p.id !== id).forEach(p => S.ppl.push({ ...p, id: S.nid++, role: grand ? 'cousin' : 'sibling', r: between(40, 80) }));
+  for (const t in k.tw || {}) if (['w', 'h', 's', 'l'].includes(t)) S[t] = clamp(S[t] + k.tw[t]);
+  S.biz = (old.biz || []).map(b => ({ ...b, rep: clamp(b.rep - 8) }));
+  log(`You are ${S.n} ${S.ln}, ${grand ? 'grandchild' : 'child'} of ${old.n}. You inherited ${gold(share)}${S.home >= 0 ? `, the ${SP[S.sp].homes[S.home].toLowerCase()}` : ''} and a lot of unanswered post.`);
   inherit(old); award('heir'); if (S.gen >= 4) award('line'); checkChal();
 }
 
@@ -169,15 +173,14 @@ function ageUp(quiet) {
       if (/mother|father|parent/.test(p.role) && S.age >= 18 && chance(.6)) { const g = between(5, 60) * 200; S.gold += g; log(`${p.n} left you ${gold(g)}.`); }
       continue;
     }
-    if (S.age > 12 && chance(.5)) p.r = clamp(p.r - (/child|spouse/.test(p.role) ? 1 : 2));
+    if (S.age > 12 && chance(.5)) p.r = clamp(p.r - (/child|spouse|pet/.test(p.role) ? 1 : 2));
     if (p.role === 'friend' && p.r < 8) { p.gone = 1; log(`You and ${p.n} drifted apart.`); }
-    if (p.role === 'child' && p.a === 18) log(`Your child ${p.n} is grown up now.`);
     if (/partner|spouse/.test(p.role) && p.r < 12 && chance(.6)) { p.role = 'ex'; log(`${p.n} left you. ${p.knows ? 'It wasn’t the supernatural part.' : 'They said you were always hiding something.'}`, 'bad'); S.m = clamp(S.m - 18); }
   }
   S.ppl = S.ppl.filter(p => !p.gone);
   if (S.age < 12 && living('mother', 'father').length === 2 && S.ppl.filter(p => p.role === 'sibling').length < 3 && chance(.07)) { const p = person('sibling', S.sp, 0, 50); p.ln = S.ln; p.sp2 = S.sp2; S.ppl.push(p); log(`You have a new sibling: ${p.n}.`); }
 
-  rivalYear(quiet); clanYear(); if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
+  rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
 
   if (S.age >= 100) award('old'); if (S.age >= 300) award('ancient'); if (S.gold >= 1e6) award('rich');
 
@@ -208,36 +211,38 @@ function skip() { // up to ten years, stopping if something needs you
 // saves remember events by a fingerprint of their text, so adding or moving events never mixes up a life in progress
 const EVID = {}, evKey = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return 'e' + h.toString(36); };
 EV.forEach((e, i) => { EVID[evKey(e[3])] = i; });
-const NEEDS = EV.map(e => { const t = JSON.stringify(e); return { f: t.includes('{friend}'), r: t.includes('{rival}') }; });
+const NEEDS = EV.map(e => { const t = JSON.stringify(e); return { f: t.includes('{friend}'), r: t.includes('{rival}'), v: t.includes('{love}') }; });
 function mend() { // a save from an earlier version
   mendMeta(); if (!S) return;
-  if (S.ev && !S.ev.hunter) { if (typeof S.ev.i === 'number') S.ev = EV[S.ev.i] ? { ...S.ev, i: evKey(EV[S.ev.i][3]) } : null; else if (!Object.hasOwn(EVID, S.ev.i)) S.ev = null; }
+  if (S.ev && S.ev.trip) { if (!destOf(S.ev.trip) || !Array.isArray(S.ev.order)) S.ev = null; }
+  else if (S.ev && !S.ev.hunter) { if (typeof S.ev.i === 'number') S.ev = EV[S.ev.i] ? { ...S.ev, i: evKey(EV[S.ev.i][3]) } : null; else if (!Object.hasOwn(EVID, S.ev.i)) S.ev = null; }
   S.items = S.items.filter(i => ITEMS.some(x => x[0] === i)); if (S.job && !jobDef(S.job.id)) S.job = null;
   if (!S.y0) S.y0 = new Date().getFullYear() - S.age;                   // from before there were years
-  for (const [k, v] of Object.entries({ sp2: '', s2: 75, st: {}, clan: null, hl: [], o: {}, chal: null })) if (S[k] === undefined || S[k] === null && v !== null) S[k] = v;
+  for (const [k, v] of Object.entries({ sp2: '', s2: 75, st: {}, clan: null, hl: [], o: {}, chal: null, biz: [] })) if (S[k] === undefined || S[k] === null && v !== null) S[k] = v;
   if (!S.line) S.line = 'l' + Date.now().toString(36) + rnd(1e6).toString(36);
   if (S.job && !S.st.jobs) S.st.jobs = 1; if (S.chal && !chal(S.chal)) S.chal = null; if (S.sp2 && !SP[S.sp2]) S.sp2 = '';
 }
-function mendMeta() { for (const k of ['ach', 'done', 'lines', 'chal']) if (!META[k] || typeof META[k] !== 'object') META[k] = {}; if (!Array.isArray(META.graves)) META.graves = []; }
+function mendMeta() { for (const k of ['ach', 'done', 'lines', 'chal', 'relics']) if (!META[k] || typeof META[k] !== 'object') META[k] = {}; if (!Array.isArray(META.graves)) META.graves = []; }
 function drawEvent() {
-  const fr = living('friend'), riv = rival(), Y = year();
+  const fr = living('friend'), riv = rival(), Y = year(), love = partner(), kids = e => S.ppl.filter(p => p.alive && p.role === 'child' && p.a >= e[5].kid[0] && p.a <= e[5].kid[1]);
   const pool = [];
   EV.forEach((e, i) => {
     if (e[0] !== '*' && e[0] !== S.sp && e[0] !== S.sp2) return; if (S.age < e[1] || S.age > e[2]) return;
     const seen = S.seen[evKey(e[3])]; if (seen && (S.age < 18 || S.age - seen < 45)) return;
-    if (NEEDS[i].f && !fr.length || NEEDS[i].r && !riv) return; const X = e[5] || {}; if (X.from && Y < X.from || X.to && Y > X.to || X.clan != null && (!S.clan || S.clan.r < X.clan)) return;
+    if (NEEDS[i].f && !fr.length || NEEDS[i].r && !riv || NEEDS[i].v && !love || e[5] && e[5].kid && !kids(e).length) return; const X = e[5] || {}; if (X.from && Y < X.from || X.to && Y > X.to || X.clan != null && (!S.clan || S.clan.r < X.clan)) return;
     const back = e[5] && e[5].if, since = back && S.age - S.flags[back]; if (back && (seen || !(since >= 8) || since > 50 && !e[5].ever)) return; // something you did long ago, once per life
     const w = back ? 6 : (e[0] === '*' ? 1 : 2.2) * (seen ? .2 : 1); for (let n = 0; n < w * 5; n++) pool.push(i);     // new ones first
   });
   if (!pool.length) return null;
   const i = evKey(EV[pick(pool)][3]); S.seen[i] = S.age; const mark = EV[EVID[i]][5]; if (mark && mark.if) delete S.flags[mark.if];
-  const f = fr.length ? pick(fr) : null;
-  return { i, f: f && f.id, fn: f && f.n, rn: riv ? riv.n : '' };
+  const f = fr.length ? pick(fr) : null, kid = mark && mark.kid ? pick(kids(EV[EVID[i]])) : null;
+  return { i, f: f && f.id, fn: f && f.n, rn: riv ? riv.n : '', ln: love ? love.n : '', kid: kid && kid.id, kn: kid ? kid.n : '', ka: kid ? kid.a : '' };
 }
-const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace(/\{rival\}/g, ev.rn || 'your rival').replace(/\{town\}/g, S.town));
+const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace(/\{rival\}/g, ev.rn || 'your rival').replace(/\{love\}/g, ev.ln || 'your love').replace(/\{child\}/g, ev.kn || 'your child').replace(/\{age\}/g, ev.ka).replace(/\{town\}/g, S.town));
 const fillIn = t => fill(t, { rn: (rival() || {}).n });
 function eventView() {
   const ev = S.ev;
+  if (ev.trip) return tripView(ev);
   if (ev.hunter) return { t: `Too many people have noticed you. ${ev.n}, ${HUNTERS[era()]}, has tracked you to ${S.town}, and is standing in your kitchen.`, c: hunterChoices().map(c => c[0]), danger: 1 };
   const e = EV[EVID[ev.i]]; return { t: fill(e[3], ev), c: e[4].map(c => fill(c[0], ev)) };
 }
@@ -252,14 +257,15 @@ function hunterChoices() {
 function choose(ci, won) { // won: how a mini-game went, or nothing for a roll of the dice
   const ev = S.ev; S.ev = null; S.fresh = []; const before = snap(); let text;
   if (won) award('skill');
-  if (ev.hunter) {
+  if (ev.trip) { text = tripChoose(ev, ci); if (text) log(text); if (S.h <= 0) { S.ev = null; die(`was last seen going deeper into ${destOf(ev.trip).n.replace('The ', 'the ')}`); } }
+  else if (ev.hunter) {
     const from = S.town, [t, e, ok] = hunterChoices()[ci][1](won); text = t; log(`The hunter ${ev.n} found you.`, 'bad'); log(t);
     fx(e); if (S.town !== from && !line().ban.includes(from)) { line().ban.push(from); log(`The ${S.ln}s are no longer welcome in ${from}.`); }
     if (S.h <= 0) { if (S.items.includes('amulet')) { S.items = S.items.filter(i => i !== 'amulet'); S.h = 20; log('Your amulet cracked in half, and you didn’t.', 'good'); text += ' Your amulet took the worst of it and broke.'; award('hunter'); } else die('was brought down by the hunter ' + ev.n); }
     else award('hunter');
   } else {
     const e = EV[EVID[ev.i]], [, t, f] = rolled(e[4][ci][1]); text = fill(t, ev);
-    log(fill(e[3], ev)); log(text); fx(f, { f: ev.f, alt: e[0] === S.sp2 }); if (S.h <= 0) die('came to an unlikely end');
+    log(fill(e[3], ev)); log(text); fx(f, { f: ev.f, kid: ev.kid, alt: e[0] === S.sp2 }); if (S.h <= 0) die('came to an unlikely end');
   }
   if (!S.dead) checkChal();
   return { t: text, d: diff(before) };
@@ -291,6 +297,7 @@ const slack = () => act('study', () => { S.grade = clamp(S.grade - 8); fx('m+7')
 const club = () => act('club', () => { if (chance(.5)) { addFriend(); fx('m+5'); } else fx('m+4 l+2'); return pick(['You joined the choir. They have asked you to sing quieter.', 'You joined the chess club and beat the caretaker.', 'You joined drama club. You were already dramatic.']); });
 
 const life = {
+  outing: () => outing(),
   walk: () => act('walk', () => { fx('h+6 m+3'); return 'You took up long night walks. Owls know you by name.'; }),
   read: () => act('read', () => { fx('w+4'); return pick(['You read a shelf of forbidden books. Mostly recipes.', 'You learned chess from a book and beat the book.', 'You learned a new language. It is rude in all the right ways.']); }),
   groom: () => act('groom', () => { S.gold -= 200; fx(chance(.8) ? 'l+5 m+2' : 'l-3 m-4'); return 'You had a full makeover at a {salon|barber’s} that asks no questions.'; }),
@@ -332,6 +339,7 @@ const rel = (id, what) => {
     switch (what) {
       case 'time': add(between(7, 14)); fx('m+4'); return p.role === 'pet' ? `You spent time with ${N}. It judged you warmly.` : pick([`You and ${N} talked all night.`, `You took ${N} to see the old bridge. It behaved.`, `You and ${N} cooked. The {fire brigade|neighbours} were lovely.`]);
       case 'gift': S.gold -= 250; add(between(8, 18)); return pick([`You gave ${N} a jar of bottled thunder.`, `You gave ${N} a ring that whispers. They love it.`, `You gave ${N} socks. Enchanted, but socks.`]);
+      case 'teach': case 'spoil': return familyAct[what](p);
       case 'tease': case 'trip': case 'duel': case 'peace': return rivalAct[what](p);
       case 'argue': add(-between(10, 22)); fx('m-3'); return `You argued with ${N} about something that happened in ${between(1, 9)}00 BC.`;
       case 'ask': { if (p.r > 55 && chance(.7)) { const g = between(1, 8) * 100; S.gold += g; add(-6); return `${N} slipped you ${gold(g)}.`; } add(-6); return `${N} said gold doesn’t grow on trees. In fact, one of the trees disagrees.`; }
@@ -362,6 +370,8 @@ function relActions(p) {
   const A = [['time', 'Spend time together']]; const adult = S.age >= 18 && p.a >= 18;
   if (p.role === 'pet') return A;
   A.push(['gift', 'Give a gift (250 gold)', S.gold < 250]);
+  if (S.age >= 18 && p.role === 'child' && p.a >= 3 && p.a < 18) A.push(['teach', 'Teach them something']);
+  if (p.role === 'grandchild' && p.a < 18) A.push(['spoil', 'Spoil them (500 gold)', S.gold < 500]);
   if (/mother|father|parent/.test(p.role)) A.push(['ask', 'Ask for money']);
   if (!p.knows && S.age >= 13) A.push(['tell', 'Tell them what you are']);
   if (adult && /partner|spouse/.test(p.role)) {

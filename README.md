@@ -9,8 +9,11 @@ Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, ga
 - **The centuries.** Be born anywhere from 1400 to 2000 and live through what follows. Jobs, events and hunters change with the times.
 - **Lifespans.** A werewolf gets about 84 years, a mummy about 1,000.
 - **Families.** Have children and you can carry on as one of them when you die. Heirlooms, grudges and reputations are passed down, and the whole family is kept in a tree.
+- **Family life.** Marry, raise children, teach them what you know, and spoil the grandchildren.
+- **Expeditions.** Go deeper or go home. The 24 relics you can find are kept for good.
+- **Businesses.** Open a bar, a theatre or a bank, build it up to five stars, and pass it on.
 - **Clans and rivals.** Rise through a clan until you run it. Fall out with a rival for life, or make it up.
-- **Challenges.** Eighteen goals, from never leaving town to living from 1400 to 2030.
+- **Challenges.** Twenty-two goals, from never leaving town to living from 1400 to 2030.
 - **Mini-games.** Fight, escape or crack the safe yourself, or leave it to luck.
 
 Works with touch, mouse or keyboard (`Space` ages you up), on phones and computers.
@@ -43,8 +46,10 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `eras.js` | The centuries: headlines, hunters, and the events and jobs that belong to one age |
 | `more.js` | Zombies, gargoyles, sirens and mummies, laid out as in `data.js` |
 | `saga.js` | Clans, rivals, families, heirlooms and challenges |
+| `ventures.js` | Expeditions, relics, businesses and family life |
 | `engine.js` | The rules, without any drawing |
 | `art.js` | The portraits and scenes, drawn as SVG |
+| `places.js` | Pictures of the expeditions and relics |
 | `sound.js` | A tune for each creature, written as notes and played by small synths |
 | `games.js` | The fight, the escape and the safe |
 | `ui.js` | Screens, saving, installing and save codes |
@@ -61,7 +66,7 @@ Events are the list called `EV` in `data.js`. Each one has a creature (or `'*'` 
 
 A choice can also come back years later: give its outcome a mark such as `flag:glow`, then end the later event with `{ if: 'glow' }`.
 
-To keep an event to certain years, end it with `{ from: 1900, to: 1950 }`. In any text, `{bus|cart}` gives the first word from 1900 on and the second before that.
+To keep an event to certain years, end it with `{ from: 1900, to: 1950 }`. `{ kid: [3, 9] }` needs a child of that age, and `{love}`, `{child}`, `{friend}` and `{rival}` stand for the people in this life. In any text, `{bus|cart}` gives the first word from 1900 on and the second before that.
 
 ## Made with
 

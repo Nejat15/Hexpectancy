@@ -37,7 +37,8 @@ function byHand(name, label, sub, play, then, back) {
 function next() {
   render(); save();
   if (S.dead) return death();
-  if (S.ev) { const v = eventView(); return open(v.danger ? 'A hunter' : `Age ${S.age}`, () => `<p>${esc(v.t)}</p>` + v.c.map((c, i) => opt(c, () => v.danger && !i ? byHand('Fight', 'Fight them yourself', 'Best of three, by timing', (el, done) => Games.fight(el, (S.h + (S.sp2 ? Math.max(S.s, S.s2) : S.s)) / 200, S.ev.n.split(' ')[0], done), w => result(choose(0, w)), next) : result(choose(i)))).join(''), true); }
+  if (S.ev) { const v = eventView(); if (S.ev.trip) { const id = S.ev.trip, camp = S.ev.camp; return open(v.title, () => `<div class="pic place">${drawPlace(id)}</div><p>${esc(v.t)}</p>` + v.c.map((c, i) => opt(c, () => { const r = choose(i); camp && !i ? next() : result(r); }, { sub: v.sub ? v.sub[i] : i ? 'Keep what you have found' : `Health ${S.h}. Two bad turns and you limp home` })).join(''), true); }
+    return open(v.danger ? 'A hunter' : `Age ${S.age}`, () => `<p>${esc(v.t)}</p>` + v.c.map((c, i) => opt(c, () => v.danger && !i ? byHand('Fight', 'Fight them yourself', 'Best of three, by timing', (el, done) => Games.fight(el, (S.h + (S.sp2 ? Math.max(S.s, S.s2) : S.s)) / 200, S.ev.n.split(' ')[0], done), w => result(choose(0, w)), next) : result(choose(i)))).join(''), true); }
   close();
 }
 function death() {
@@ -63,7 +64,7 @@ function render() {
 }
 $('dock').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ({ age: () => { Sound.fx('age'); ageUp(); next(); }, skip: () => { Sound.fx('age'); skip(); next(); }, work, people, power: powers, life: lifeMenu })[b.dataset.a](); });
 $('menu').onclick = menu;
-function menu() { open('Menu', () => opt('Sound', () => { Sound.toggle(); sounds(); menu(); }, { end: Sound.on ? 'On' : 'Off' }) + (S.chal ? opt('Give up the challenge', () => { log(`You gave up on “${chal(S.chal)[1]}”.`); S.chal = null; render(); save(); menu(); }, { sub: chal(S.chal)[2] }) : '') + opt('Family tree', () => families(S.line)) + opt('Achievements', achievements) + opt('Graveyard', yard) + opt('How to play', help) + opt(newer ? 'Start the new version' : 'Download, and move your save', newer ? () => location.reload() : carry, { sub: newer ? 'Your life carries on where it is' : '' }) + opt('Back to the title page', home, { sub: 'This life is kept until you start another' })); }
+function menu() { open('Menu', () => opt('Sound', () => { Sound.toggle(); sounds(); menu(); }, { end: Sound.on ? 'On' : 'Off' }) + (S.chal ? opt('Give up the challenge', () => { log(`You gave up on “${chal(S.chal)[1]}”.`); S.chal = null; render(); save(); menu(); }, { sub: chal(S.chal)[2] }) : '') + opt('Family tree', () => families(S.line)) + opt('Collection', collection, { sub: 'Relics, achievements and past lives' }) + opt('How to play', help) + opt(newer ? 'Start the new version' : 'Download, and move your save', newer ? () => location.reload() : carry, { sub: newer ? 'Your life carries on where it is' : '' }) + opt('Back to the title page', home, { sub: 'This life is kept until you start another' })); }
 document.addEventListener('keydown', e => { if (e.key === ' ' && !dlg.open && !$('game').hidden && !e.target.closest('button,input,select')) { e.preventDefault(); Sound.fx('age'); ageUp(); next(); } });
 
 // ---- sheets
@@ -86,9 +87,9 @@ function powers() {
   open(S.sp2 ? 'Both sets of powers' : `${SP[S.sp].n} powers`, () => S.sp2 ? `<h3>${SP[S.sp].n}: ${SP[S.sp].stat} ${S.s}</h3>` + list(S.sp, 'p') + `<h3>${SP[S.sp2].n}: ${SP[S.sp2].stat} ${S.s2}</h3>` + list(S.sp2, 'q') : `<p>${esc(SP[S.sp].blurb)}</p>` + list(S.sp, 'p'));
 }
 function people() {
-  const order = { spouse: 0, partner: 1, child: 2, mother: 3, father: 3, parent: 3, sibling: 4, friend: 5, rival: 6, pet: 7, ex: 8 }, L = S.ppl.filter(p => p.alive).sort((a, b) => order[a.role] - order[b.role]);
+  const order = { spouse: 0, partner: 1, child: 2, grandchild: 2.5, mother: 3, father: 3, parent: 3, grandmother: 3.5, grandfather: 3.5, grandparent: 3.5, sibling: 4, cousin: 4.5, friend: 5, rival: 6, pet: 7, ex: 8 }, L = S.ppl.filter(p => p.alive).sort((a, b) => order[a.role] - order[b.role]);
   open('People', () => (S.age >= 18 && !S.jail ? opt(S.clan ? cap(clanName()) : 'Join a clan', clanScreen, { sub: S.clan ? `Your clan. Your rank: ${clanRank()}` : `${cap(CLAN[S.sp][0])} is taking names` }) : '') + (S.age >= 18 && !partner() && !S.jail ? opt('Look for love', () => result(findLove(), people), { off: done('love') }) : '') + (S.age >= 5 && !S.jail ? opt('Make a new friend', () => result(life.friend(), people), { off: done('friend') }) : '') + (L.length ? '<h3>Your people</h3>' : '<p>There is nobody around just now.</p>')
-    + L.map(p => opt(p.n, () => one(p.id), { bar: p.r, sub: `${cap(p.role)}, ${p.pet || kindOf(p)}, ${p.a}${p.knows ? '' : '. Doesn’t know what you are'}` })).join(''));
+    + L.map(p => opt(p.n, () => one(p.id), { bar: p.r, sub: `${cap(p.role)}, ${p.pet || kindOf(p)}, ${p.a}${p.job && p.a >= 18 ? `, ${p.job}` : ''}${p.wed ? `. Married ${p.wed} ${p.wed === 1 ? 'year' : 'years'}` : ''}${p.via ? `, ${p.via}’s child` : ''}${p.knows ? '' : '. Doesn’t know what you are'}` })).join(''));
 }
 function one(id) {
   const p = S.ppl.find(q => q.id === id); if (!p) return people(); const A = relActions(p);
@@ -100,12 +101,32 @@ function lifeMenu() {
   const o = (k, t, sub, cost, min) => S.age < (min || 0) ? '' : opt(t, () => result(life[k](), lifeMenu), { off: done(k) || S.gold < (cost || 0), sub: done(k) ? 'Done this year' : sub, end: cost ? gold(cost) : '' });
   open('Life', () => '<h3>Look after yourself</h3>' + opt('Look in the mirror', () => mirror(), { sub: 'Hair, clothes and accessories' }) + o('walk', 'Night walks', 'Health and mood') + o('read', 'Read forbidden books', 'Wits') + o('groom', 'Makeover', 'Looks, usually', 200, 13) + o('heal', 'See a healer', S.ail ? `Treat your ${S.ail.n}` : 'Health', 600)
     + '<h3>Out and about</h3>' + o('low', 'Lie low', 'Improves cover, dull') + o('move', 'Move to another town', 'Big boost to cover, hard on friendships', 1500, 18) + o('trip', 'Take a holiday', 'Mood', 2500, 18) + o('pet', `Adopt a pet`, cap(SP[S.sp].pet), 300) + o('charity', 'Give to charity', 'Good karma', 1000, 16)
+    + (living('spouse', 'child', 'grandchild').length ? o('outing', 'Family holiday', 'Everyone gets on better', 1500, 18) : '')
+    + (S.age >= 18 ? '<h3>Ventures</h3>' + opt('Go on an expedition', trips, { sub: 'Danger, gold and relics', off: done('trip2') }) + opt('Businesses', shops, { sub: S.biz.length ? `You own ${S.biz.length}` : 'Buy one, build it up, pass it on' }) : '')
     + '<h3>Spend and misbehave</h3>' + (S.age >= 18 ? opt('Homes', homes) : '') + opt('Curiosity shop', shop) + (S.age >= 13 ? opt('Crime', crimes) : ''));
 }
 const homes = () => open('Homes', () => `<p>${S.home >= 0 ? `You live in: ${esc(tx(SP[S.sp].homes[S.home]).toLowerCase())}.` : 'You don’t own a home yet.'}</p>` + SP[S.sp].homes.map((n, i) => { const c = HOMECOST[i] - (S.home >= 0 ? HOMECOST[S.home] * .8 : 0); return opt(n, () => result(buyHome(i), homes), { off: S.home >= i || S.gold < c, end: S.home === i ? 'Yours' : S.home > i ? '' : gold(c), sub: ['A start', 'A bit happier each year', 'Happier each year', 'Happiest, and the envy of your kind'][i] }); }).join('') + opt('Back', lifeMenu));
 const shop = () => open('Curiosity shop', () => ITEMS.map(it => { const own = S.items.includes(it[0]); return opt(it[1], () => result(buyItem(it[0]), shop), { off: own || S.gold < it[2], sub: it[3], end: own ? 'Yours' : gold(it[2]) }); }).join('') + opt('Back', lifeMenu));
 const crimes = () => open('Crime', () => '<p>One a year. If you are caught as an adult, the Quiet Tribunal is not lenient.</p>' + CRIMES.map((c, i) => S.age < c[1] ? '' : opt(c[0], () => i === 3 ? byHand('The Bank of Hell', 'Crack the safe yourself', 'Four dials, seven tries', (el, done) => Games.safe(el, done), w => result(crime(3, w)), crimes) : result(crime(i)), { off: done('crime'), sub: ['Low risk', 'Some risk', 'High risk', 'Madness, unless you can crack a safe'][i], end: 'up to ' + gold(c[4]) })).join('') + opt('Back', lifeMenu));
 const achievements = () => open('Achievements', () => `<p>${Object.keys(META.ach).length} of ${ACH.length} found.</p>` + ACH.map(a => `<div class="ach ${META.ach[a[0]] ? '' : 'off'}"><b>${META.ach[a[0]] ? 'Found: ' : ''}${a[1]}</b>${a[2]}</div>`).join(''));
+// ---- expeditions and businesses
+const trips = () => open('Expeditions', () => `<p>One a year. At each place, pick the way that suits your best stat. After each one, go deeper or go home. Two bad turns and it’s over.</p>${S.h < 45 ? '<p class="bad">Your health is low. People have not come back from this.</p>' : ''}` + DEST.filter(destOpen).map(d => { const n = d.relics.filter((_, i) => META.relics[d.id + i]).length; return opt(d.n, () => { setOut(d.id); next(); }, { sub: `${d.d}. ${n} of 3 relics`, end: gold(d.cost), off: S.gold < d.cost || done('trip2') }); }).join('') + opt('Back', lifeMenu));
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n), bizName = b => tx(bizDef(b.id)[1]);
+function shops() {
+  open('Businesses', () => (S.biz.length ? S.biz.map(b => opt(bizName(b), () => shopOne(b.id), { sub: `${stars(b.lv)} About ${gold(bizYield(b))} a year`, bar: b.rep })).join('') : '<p>You can own three at a time. Good ones pass down the family.</p>')
+    + (S.biz.length < 3 ? '<h3>For sale</h3>' + BIZ.filter(b => year() >= b[3] && !S.biz.some(x => x.id === b[0])).map(b => opt(b[1], () => result(bizNew(b[0]), shops), { sub: b[5], end: gold(b[2]), off: S.gold < b[2] })).join('') : '<p>Three is as many as you can keep an eye on.</p>') + opt('Back', lifeMenu));
+}
+function shopOne(id) {
+  const b = S.biz.find(x => x.id === id); if (!b) return shops(); const back = () => shopOne(id);
+  open(bizName(b), () => `<p>${stars(b.lv)}, and about ${gold(bizYield(b))} a year. Its good name fades if you leave it alone.</p><div class="stat"><span>Good name</span><span>${b.rep}</span><div><i style="width:${b.rep}%"></i></div></div>` + opt('Run it yourself this year', () => result(bizTend(id), back), { sub: 'Good name', off: done('biz' + id) })
+    + (b.lv < 5 ? opt('Expand', () => result(bizGrow(id), back), { sub: `To ${b.lv + 1} stars. Once a year`, end: gold(upCost(b)), off: S.gold < upCost(b) || done('grow' + id) }) : '') + opt('Sell it', () => result(bizSell(id), shops), { end: gold(bizWorth(b)) }) + opt('Back', shops));
+}
+// ---- everything kept between lives
+function collection() {
+  const n = RELICS.filter(r => META.relics[r.id]).length;
+  open('Collection', () => opt('Achievements', achievements, { end: `${ACH.filter(a => META.ach[a[0]]).length} of ${ACH.length}` }) + opt('Past lives', yard, { end: String(META.graves.length) }) + `<h3>The cabinet: ${n} of ${RELICS.length} relics</h3><p>Relics come from expeditions, and stay for good. Find all three from one place, and every new life starts a little better.</p>`
+    + DEST.map(d => `<div class="shelf"><b>${d.n}</b><small>${setDone(d) ? d.perk[2] : `All three: ${d.perk[2].toLowerCase()}`}</small><ul>${d.relics.map((r, i) => META.relics[d.id + i] ? `<li><i>${drawRelic(d.id + i)}</i>${esc(r)}</li>` : '<li class="gone"><i>?</i>Not found</li>').join('')}</ul></div>`).join(''));
+}
 // ---- the mirror
 function mirror() {
   const set = (k, v) => () => { S.o = { ...S.o, [k]: v }; render(); save(); const t = $('db').scrollTop; mirror(); $('db').scrollTop = t; };
@@ -138,7 +159,7 @@ function families(id, back) {
 // ---- challenges
 const challenges = () => open('Challenges', () => `<p>${Object.keys(META.chal).length} of ${CHAL.length} won. Taking one on starts a new life for it.</p>` + CHAL.map(c => opt(c[1], () => born(c[3].sp || '', c), { sub: c[2], end: META.chal[c[0]] ? 'Won' : '' })).join(''));
 const yard = () => open('Graveyard', () => META.graves.length ? META.graves.map(g => `<div class="stone"><i>${face(g, '110 50 180 180')}</i><div><b>${esc(g.n)}</b><small>${esc(cap(kindOf(g)))}, ${g.a}${g.y ? `, born ${g.y}` : ''}. ${esc(cap(g.why))}.</small><small>${esc(g.r)}, ${gold(g.g)}</small></div></div>`).join('') : '<p>Nobody here yet. Give it time.</p>');
-const help = () => open('How to play', () => '<p>Press Age up to live another year. Between birthdays, use the other buttons as much as you like; most things work once a year.</p><p><b>Your creature’s own stat</b> drains every year. Top it up under Powers, or bad things happen.</p><p><b>Cover</b> is how well you pass as human. If it runs out, a hunter comes. Lie low, use your powers, or move town.</p><p><b>The years</b> matter. Jobs, events and hunters change as the centuries go by, and you can choose when to be born.</p><p><b>Half-and-halfs</b> have the powers of two creatures, and two stats to look after.</p><p><b>Clans</b> are under People. Do favours, rise through the ranks, and one day you may run it.</p><p>Have children and you can carry on as one of them when you die. They inherit your things, and your reputation.</p>');
+const help = () => open('How to play', () => '<p>Press Age up to live another year. Between birthdays, use the other buttons as much as you like; most things work once a year.</p><p><b>Your creature’s own stat</b> drains every year. Top it up under Powers, or bad things happen.</p><p><b>Cover</b> is how well you pass as human. If it runs out, a hunter comes. Lie low, use your powers, or move town.</p><p><b>The years</b> matter. Jobs, events and hunters change as the centuries go by, and you can choose when to be born.</p><p><b>Half-and-halfs</b> have the powers of two creatures, and two stats to look after.</p><p><b>Expeditions</b> and <b>businesses</b> are under Life. Relics are kept for good, even when you are not.</p><p><b>Clans</b> are under People. Do favours, rise through the ranks, and one day you may run it.</p><p>Have children and you can carry on as one of them when you die. They inherit your things, and your reputation.</p>');
 
 // ---- title page
 function home() { close(); $('game').hidden = true; $('start').hidden = false; theme('witch'); Sound.theme('witch'); $('resume').hidden = !(S && !S.dead); if (S && !S.dead) $('resume').textContent = `Continue as ${S.n}, ${S.age}`; if (newer) location.reload(); }
@@ -152,7 +173,7 @@ function born(sp, ch) {
     + (S && !S.dead ? `<p>This ends your current life as ${esc(S.n)}.</p>` : '') + opt('Be born', () => { const k = sp || $('kind').value; let h = $('half').value; if (h === k) h = need.half ? all.find(x => x !== k) : ''; begin(k, { n: $('fn').value.trim(), ln: $('lnm').value.trim(), pr: $('pr').value, sp2: h, y0: +$('yy').value, chal: ch ? ch[0] : null }); }));
 }
 $('random').onclick = () => { const sp = pick(Object.keys(SP)); S && !S.dead ? born(sp) : begin(sp, { y0: pick(STARTS), sp2: chance(.15) ? pick(Object.keys(SP)) : '' }); };
-$('resume').onclick = next; $('yard1').onclick = yard; $('fams').onclick = () => families(); $('chals').onclick = challenges; $('achs').onclick = achievements;
+$('resume').onclick = next; $('fams').onclick = () => families(); $('chals').onclick = challenges; $('achs').onclick = collection;
 function sounds() { for (const b of document.querySelectorAll('.snd')) { b.setAttribute('aria-pressed', Sound.on); b.querySelector('path:last-child').setAttribute('d', Sound.on ? 'M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11' : 'M16.500 9.500l5 5M21.500 9.500l-5 5'); } }
 for (const b of document.querySelectorAll('.snd')) b.onclick = () => { Sound.toggle(); sounds(); };
 sounds();
@@ -201,13 +222,13 @@ function goodLife(L) {
     && L.home >= -1 && L.home < 4 && Array.isArray(L.items) && L.items.every(i => ITEMS.some(x => x[0] === i)) && ['used', 'seen', 'flags'].every(k => L[k] && typeof L[k] === 'object') && Array.isArray(L.fresh)
     && Array.isArray(L.ppl) && L.ppl.every(p => p && num(p, ['id', 'a', 'r']) && typeof p.n === 'string' && /^[a-z]+$/.test(p.role) && (p.sp === 'human' || Object.hasOwn(SP, p.sp)))
     && Array.isArray(L.log) && L.log.length && L.log.every(g => g && num(g, ['a']) && Array.isArray(g.l) && g.l.every(x => Array.isArray(x) && typeof x[0] === 'string'))
-    && (!L.job || jobDef(L.job.id) && [0, 1, 2, 3].includes(L.job.lv) && num(L.job, ['y', 'p', 'raise'])) && (!L.ail || typeof L.ail.n === 'string' && num(L.ail, ['y'])) && (!L.ev || L.ev.hunter && typeof L.ev.n === 'string' || Object.hasOwn(EVID, L.ev.i));
+    && (!L.job || jobDef(L.job.id) && [0, 1, 2, 3].includes(L.job.lv) && num(L.job, ['y', 'p', 'raise'])) && (!L.ail || typeof L.ail.n === 'string' && num(L.ail, ['y'])) && (!L.ev || L.ev.trip && DEST.some(d => d.id === L.ev.trip) && Array.isArray(L.ev.order) && L.ev.order.length === 4 && L.ev.order.every(i => [0, 1, 2, 3].includes(i)) && num(L.ev, ['step', 'got', 'lost', 'gold']) && [0, 1, 2, 3].includes(L.ev.step) || L.ev.hunter && typeof L.ev.n === 'string' || Object.hasOwn(EVID, L.ev.i));
 }
 // the parts that came with later versions: keep what makes sense, drop the rest
 function neat(L) {
   const int = (o, max) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => ['tone', 'hair', 'cut', 'wear', 'acc'].includes(k) && Number.isInteger(v) && v >= 0 && v < max)), txt = v => typeof v === 'string' ? v : '';
   L.sp2 = Object.hasOwn(SP, L.sp2 || '') && L.sp2 !== L.sp ? L.sp2 : ''; L.o = int(L.o, 12); if (!Number.isInteger(L.y0)) delete L.y0; if (!Number.isFinite(L.s2)) L.s2 = 75; L.st = L.st && typeof L.st === 'object' ? Object.fromEntries(Object.entries(L.st).filter(([, v]) => Number.isFinite(v))) : {};
-  if (!L.clan || !num(L.clan, ['r', 'st', 'pow']) || ![0, 1, 2, 3, 4, 5].includes(L.clan.r)) L.clan = null; L.hl = (Array.isArray(L.hl) ? L.hl : []).filter(h => h && txt(h.n) && ['h', 'm', 'w', 'l', 's', 'c', 'gold'].includes(h.k) && num(h, ['v'])).slice(0, 6); L.line = txt(L.line); L.chal = txt(L.chal); for (const p of L.ppl) if (!Object.hasOwn(SP, p.sp2 || '')) p.sp2 = ''; return L;
+  if (!L.clan || !num(L.clan, ['r', 'st', 'pow']) || ![0, 1, 2, 3, 4, 5].includes(L.clan.r)) L.clan = null; L.hl = (Array.isArray(L.hl) ? L.hl : []).filter(h => h && txt(h.n) && ['h', 'm', 'w', 'l', 's', 'c', 'gold'].includes(h.k) && num(h, ['v'])).slice(0, 6); L.biz = (Array.isArray(L.biz) ? L.biz : []).filter((b, i, A) => b && BIZ.some(x => x[0] === b.id) && num(b, ['rep', 'y']) && [1, 2, 3, 4, 5].includes(b.lv) && A.findIndex(x => x && x.id === b.id) === i).slice(0, 3); L.line = txt(L.line); L.chal = txt(L.chal); for (const p of L.ppl) if (!Object.hasOwn(SP, p.sp2 || '')) p.sp2 = ''; return L;
 }
 function neatLines(M) {
   const out = {}; for (const [id, L] of Object.entries(M && typeof M === 'object' ? M : {}).slice(0, 12)) if (/^\w{2,24}$/.test(id) && L && typeof L.ln === 'string' && Number.isFinite(L.rep) && Array.isArray(L.m)) out[id] = { ln: L.ln, rep: L.rep, t: +L.t || 0, ban: (Array.isArray(L.ban) ? L.ban : []).filter(t => TOWNS.includes(t)), m: L.m.filter(p => p && Object.hasOwn(SP, p.sp) && num(p, ['b', 'a', 'look']) && ['n', 'why', 'r'].every(k => typeof p[k] === 'string')).map(p => neat({ ...p, ppl: [], w: typeof p.w === 'string' ? p.w : '', k: (Array.isArray(p.k) ? p.k : []).filter(x => typeof x === 'string') })) }; return out;
@@ -217,7 +238,7 @@ async function unpack(t) {
   try {
     const raw = await squeeze(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')); if (raw.length > 4e6) return null;
     const o = tidy(JSON.parse(new TextDecoder().decode(raw))), M = o.META; if (!M || typeof M !== 'object') return null;
-    return { S: goodLife(o.S) ? neat(o.S) : null, META: { ach: M.ach || {}, done: M.done || {}, chal: M.chal || {}, lines: neatLines(M.lines), graves: (Array.isArray(M.graves) ? M.graves : []).filter(g => g && Object.hasOwn(SP, g.sp) && num(g, ['a', 'g', 'look']) && ['n', 'why', 'r'].every(k => typeof g[k] === 'string')) } };
+    return { S: goodLife(o.S) ? neat(o.S) : null, META: { ach: M.ach || {}, done: M.done || {}, chal: M.chal || {}, relics: M.relics || {}, lines: neatLines(M.lines), graves: (Array.isArray(M.graves) ? M.graves : []).filter(g => g && Object.hasOwn(SP, g.sp) && num(g, ['a', 'g', 'look']) && ['n', 'why', 'r'].every(k => typeof g[k] === 'string')) } };
   } catch (e) { return null; }
 }
 // graves and achievements from both copies are kept. The life in the code replaces the one here only if the player says so
@@ -225,6 +246,7 @@ function join(o, life) {
   for (const a of ACH) if (o.META.ach[a[0]]) META.ach[a[0]] = 1;
   for (const k in SP) if (o.META.done[k]) META.done[k] = 1;
   for (const c of CHAL) if (o.META.chal[c[0]]) META.chal[c[0]] = 1;
+  for (const r of RELICS) if (o.META.relics[r.id]) META.relics[r.id] = 1;
   for (const i in o.META.lines) if (!META.lines[i] || META.lines[i].m.length < o.META.lines[i].m.length) META.lines[i] = o.META.lines[i];
   const id = g => [g.n, g.sp, g.a, g.look].join(), have = new Set(META.graves.map(id));
   META.graves = [...META.graves, ...o.META.graves.filter(g => !have.has(id(g)))].slice(0, 40);

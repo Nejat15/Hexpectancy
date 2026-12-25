@@ -1,5 +1,5 @@
 // Shows that every challenge can really be won, by playing each one carefully until it is
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const lost = new Function(src + `
 const lost = [];
 const gain = (f, tok) => { const t = f.split(' ').find(x => x.startsWith(tok + '+') || x.startsWith(tok + '-')); return t ? +t.slice(tok.length) : 0; };
@@ -14,8 +14,10 @@ function year1(id) {
   if (S.age >= 18 && /lead|dynasty/.test(id)) { if (!S.clan) clanAct.join(); else if (S.clan.r > 4) (S.gold >= 4000 && S.clan.st < 60 ? clanAct.feast : clanAct.grow)(); else { clanAct.favour(); if (S.gold > tribute()) clanAct.tribute(); if (S.clan.st >= NEED[S.clan.r]) clanAct.rise(); } }
   if (id === 'court') { if (living('friend').length < 7) life.friend(); living('friend').forEach(p => { rel(p.id, 'time'); if (S.gold > 250) rel(p.id, 'gift'); }); }
   if (id === 'truce' && rival()) rel(rival().id, 'peace');
-  if (/heart|four/.test(id) && S.age >= 18) { const p = partner(); if (!p) findLove(); else if (id === 'heart' && p.sp !== 'human') rel(p.id, 'split'); else { rel(p.id, 'time'); if (!p.knows) { if (p.r > 80) rel(p.id, 'tell'); } else if (p.role === 'partner') rel(p.id, 'propose'); if (S.chal && id === 'four' && partner() && relActions(partner()).some(a => a[0] === 'baby')) rel(partner().id, 'baby'); } }
-  if (/reef|pile/.test(id) && S.chal && S.home < 3 && S.gold > HOMECOST[id === 'reef' ? 3 : 0] * 1.05) buyHome(id === 'reef' ? 3 : S.home + 1);
+  if (/heart|four|silver|brood/.test(id) && S.age >= 18) { const p = partner(); if (!p) findLove(); else if (id === 'heart' && p.sp !== 'human') rel(p.id, 'split'); else { rel(p.id, 'time'); if (!p.knows) { if (p.r > 80) rel(p.id, 'tell'); } else if (p.role === 'partner') rel(p.id, 'propose'); if (S.chal && /four|brood/.test(id) && partner() && relActions(partner()).some(a => a[0] === 'baby')) rel(partner().id, 'baby'); } }
+  if (/reef/.test(id) && S.chal && S.home < 3 && S.gold > HOMECOST[id === 'reef' ? 3 : 0] * 1.05) buyHome(id === 'reef' ? 3 : S.home + 1);
+  if (S.age >= 18 && /empire|explorer|pile/.test(id)) { if (id === 'explorer' && S.h > 50 && S.gold >= 500) { setOut('forest'); while (S.ev && !S.dead) choose(S.ev.camp ? 1 : 0); } if (id !== 'explorer') { if (S.biz.length < 3) { const B = BIZ.filter(b => year() >= b[3] && S.gold >= b[2] && !S.biz.some(x => x.id === b[0])).sort((a, b) => a[2] - b[2]); if (B[0]) bizNew(B[0][0]); } for (const b of S.biz) { bizTend(b.id); if (b.lv < 5 && S.gold >= upCost(b)) bizGrow(b.id); } } }
+  if (S.dead || !S.chal) return;
   if (id === 'bank' && S.age >= 25) crime(3, true);
 }
 for (const c of CHAL) { let won = 0, tries = 0; while (!won && tries++ < 400) {
