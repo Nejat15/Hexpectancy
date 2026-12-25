@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hexpectancy</title>
-<meta name="description" content="Hexpectancy is a life sim about monsters. Be born as a vampire, werewolf, witch, ghost, faerie, merfolk, demon or dragon, and live year by year: school, work, friends, love, powers and crime, all while passing as human. Plays offline, on phones and computers.">
+<meta name="description" content="Hexpectancy is a life sim about monsters. Be born as one of twelve creatures, or half of two, anywhere from 1400 to today, and live year by year: school, work, friends, love, powers, clans and crime, all while passing as human. Plays offline, on phones and computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#4a2366">
-<meta name="version" content="50e116a9">
+<meta name="version" content="d28d4146">
 <meta name="apple-mobile-web-app-title" content="Hexpectancy">
 <link rel="manifest" href="manifest.webmanifest?v=49a8f1a7">
 <link rel="icon" href="icon.png?v=bd6a63f9">
@@ -55,7 +55,7 @@ svg{display:block;width:100%;height:100%}
 </style>
 <main id="start">
   <header><div><h1>Hexpectancy</h1><p>You are born, you grow up, you make poor decisions. You just happen to be a monster while you do it.</p></div>
-  <div class="row"><button class="big" id="random">Be born at random</button><button class="line" id="resume" hidden>Continue</button><button class="line" id="yard1">Graveyard</button><button class="line" id="get">Download</button></div><p id="keep" role="status"></p></header>
+  <div class="row"><button class="big" id="random">Be born at random</button><button class="line" id="resume" hidden>Continue</button><button class="line" id="chals">Challenges</button><button class="line" id="fams">Families</button><button class="line" id="achs">Achievements</button><button class="line" id="yard1">Graveyard</button><button class="line" id="get">Download</button><button class="line snd" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button></div><p id="keep" role="status"></p></header>
   <ul id="cards"></ul>
 </main>
 
@@ -66,6 +66,10 @@ svg{display:block;width:100%;height:100%}
 #who h2{font-size:clamp(26px,6vw,34px)}#who p{margin:3px 0 0;font-size:16px;line-height:1.25}
 #who strong{font-size:18px;white-space:nowrap;text-align:right}
 #menu{position:absolute;top:10px;right:10px;background:#000000a6;font-size:15px}
+#snd2{position:absolute;top:10px;right:84px;background:#000000a6;padding:8px 10px}.snd svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#yr{position:absolute;top:10px;left:10px;background:#000000a6;border-radius:12px;padding:8px 14px;font:700 24px/28px "Grenze Gotisch",Georgia,serif}
+#goal{margin:0;padding:8px 16px 0;font-size:15px;line-height:1.3;font-weight:500}
+#log h3 small{font:500 15px "Alegreya Sans",system-ui,sans-serif;opacity:.75}
 #bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px;padding:10px 16px 12px;margin:0}
 #bars div{font-size:15px;line-height:1.2}#bars dt{display:flex;justify-content:space-between}#bars dd{margin:3px 0 0;height:8px;border-radius:4px;background:#0000004d;overflow:hidden}
 #bars dd i{display:block;height:100%;border-radius:4px;background:var(--a);transition:width .35s}
@@ -83,13 +87,13 @@ svg{display:block;width:100%;height:100%}
 #skip{grid-column:1/-1;min-height:44px!important;background:#ffffff24}
 @media(min-width:900px){
  #game{grid-template:minmax(0,1fr) auto auto/minmax(330px,42%) minmax(0,1fr)}
- #scene{height:auto;grid-area:1/1}#bars{grid-area:2/1/4/2;grid-template-columns:repeat(2,minmax(0,1fr));padding:18px 22px 24px;gap:14px 24px}#bars div{font-size:17px}
+ #scene{height:auto;grid-area:1/1}#low{grid-area:2/1/4/2}#goal{padding:14px 22px 0;font-size:16px}#bars{grid-template-columns:repeat(2,minmax(0,1fr));padding:18px 22px 24px;gap:14px 24px}#bars div{font-size:17px}
  #log{grid-area:1/2/3/3;padding:26px 32px}#dock{grid-area:3/2;padding:12px 20px 16px;align-self:end}
 }
 </style>
 <main id="game" hidden>
-  <div id="scene"><div id="art"></div><button id="menu">Menu</button><div id="who"><div><h2 id="nm"></h2><p id="sub"></p></div><strong id="gold"></strong></div></div>
-  <dl id="bars"></dl>
+  <div id="scene"><div id="art"></div><button id="menu">Menu</button><button class="snd" id="snd2" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button><span id="yr"></span><div id="who"><div><h2 id="nm"></h2><p id="sub"></p></div><strong id="gold"></strong></div></div>
+  <div id="low"><p id="goal" hidden></p><dl id="bars"></dl></div>
   <div id="log" class="paper" tabindex="0" aria-label="Your life so far" aria-live="polite"></div>
   <nav id="dock"></nav>
 </main>
@@ -115,6 +119,16 @@ dialog::backdrop{background:#0000008c}
 .lab{display:block;margin:0 0 12px;font-weight:500}.lab input,.lab select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-size:17px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .pic{height:190px;margin:0 -20px 12px;overflow:hidden}
+.dots,.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.dots button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #fff}.dots .own{width:auto;border-radius:22px;padding:0 14px;background:#00000014;border-color:transparent;font-weight:500}
+.tags button{background:#00000014;border-radius:22px;font-weight:500}.dots [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}.tags [aria-pressed=true]{background:var(--ink);color:#fff}.glass{width:240px;height:240px;margin:0 auto 14px;border-radius:120px 120px 16px 16px;overflow:hidden;border:5px solid var(--ink)}
+.stat{display:grid;grid-template-columns:1fr auto;font-weight:500;margin-bottom:10px}.stat div{grid-column:1/-1;height:10px;border-radius:5px;background:#0000001f;overflow:hidden;margin-top:4px}.stat i{display:block;height:100%;background:var(--bg)}
+.tree{list-style:none;margin:0;padding:0 0 0 14px;border-left:3px solid var(--ink)}.tiny{font-size:15px!important}.mid{justify-content:center!important;font-size:20px;min-height:56px}
+.track{position:relative;height:56px;border-radius:12px;background:var(--ink);overflow:hidden;margin-bottom:12px}.track b{position:absolute;top:0;bottom:0;background:var(--a)}.track i{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.pips{display:flex;gap:8px;justify-content:center;margin-bottom:12px}.pips span{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink)}.pips .hit{background:var(--good)}.pips .miss{background:var(--bad)}
+.yard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;max-width:340px;margin:0 auto 12px}.yard button{aspect-ratio:1;min-height:0;padding:0;border-radius:6px;background:#fff;font-size:13px;font-weight:700}.yard .wall{background:var(--ink)}.yard .goal{background:var(--a)}.yard b{display:grid;place-items:center;height:100%;border-radius:6px;color:#fff}.yard .you{background:var(--good);font-size:14px}.yard .ward{background:var(--bad);font-size:22px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center}.pad button{background:var(--bg);color:#fff;font-weight:700;padding:0;font-size:20px;min-height:48px}.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1}.pad button:nth-child(3){font-size:16px}.pad button:nth-child(5){grid-column:2}
+.dials{display:grid;grid-template-columns:repeat(4,minmax(0,72px));gap:10px;justify-content:center;margin-bottom:14px;text-align:center}.dials b{display:block;font:700 44px/60px "Grenze Gotisch",Georgia,serif;background:#fff;border-radius:10px}.dials button{width:100%;font-size:24px;font-weight:700;line-height:1}
+.tries{list-style:none;margin:0;padding:0}.tries li{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid #0000002b}
 .stone{display:flex;gap:12px;align-items:center;margin-bottom:10px;line-height:1.3}.stone i{flex:0 0 64px;height:64px;border-radius:32px 32px 6px 6px;overflow:hidden}.stone small{display:block;font-size:15px}
 .ach{margin:0 0 8px;line-height:1.3}.ach.off{opacity:.68}.ach b{display:block}
 textarea{display:block;width:100%;margin:0 0 10px;padding:8px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:16px/1.4 monospace;resize:vertical}
@@ -122,5 +136,5 @@ textarea{display:block;width:100%;margin:0 0 10px;padding:8px 12px;border-radius
 </style>
 <dialog id="dlg" aria-labelledby="dt"><div id="dh"><h2 id="dt"></h2><button id="dx">Close</button></div><div id="db"></div></dialog>
 
-<script src="data.js?v=2f7d93f8"></script><script src="engine.js?v=23ce9171"></script><script src="art.js?v=cded3dc0"></script><script src="ui.js?v=fb13bb8c"></script>
+<script src="data.js?v=35f12402"></script><script src="eras.js?v=42b8b9cf"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=4eb5498c"></script><script src="engine.js?v=e6121644"></script><script src="art.js?v=9bfc5e75"></script><script src="sound.js?v=011cf1e0"></script><script src="games.js?v=4b0bf582"></script><script src="ui.js?v=8b7c78d3"></script>
 </body></html>

@@ -2,12 +2,16 @@
 
 A life sim where you are born, grow up and make poor decisions. You just happen to be a monster while you do it.
 
-Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon or dragon, and live one year at a time. Go to school, find work, make friends, fall in love, commit the odd crime, and try to pass as human.
+Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, gargoyle, siren or mummy, or half of two, and live one year at a time. Go to school, find work, make friends, fall in love, commit the odd crime, and try to pass as human.
 
-- **Your own stat.** Every creature has one that drains each year: Blood, Control, Magic, Tether, Glamour, Tide, Infamy or Fire. Top it up with that creature's powers.
+- **Your own stat.** Every creature has one that drains each year: Blood for vampires, Fire for dragons, Freshness for zombies. Top it up with that creature's powers. Half-and-halfs have two.
 - **Cover.** This is how well you pass as human. If it runs out, a hunter comes.
-- **Lifespans.** A werewolf gets about 84 years, a dragon about 800.
-- **Heirs.** Have children and you can carry on as one of them when you die.
+- **The centuries.** Be born anywhere from 1400 to 2000 and live through what follows. Jobs, events and hunters change with the times.
+- **Lifespans.** A werewolf gets about 84 years, a mummy about 1,000.
+- **Families.** Have children and you can carry on as one of them when you die. Heirlooms, grudges and reputations are passed down, and the whole family is kept in a tree.
+- **Clans and rivals.** Rise through a clan until you run it. Fall out with a rival for life, or make it up.
+- **Challenges.** Eighteen goals, from never leaving town to living from 1400 to 2030.
+- **Mini-games.** Fight, escape or crack the safe yourself, or leave it to luck.
 
 Works with touch, mouse or keyboard (`Space` ages you up), on phones and computers.
 
@@ -29,18 +33,25 @@ You need [Node.js](https://nodejs.org). There is nothing to install.
 
 ```
 npm run build    # run this before you commit, or installed copies won't see the change
-npm test         # plays 4,000 whole lives and checks that the build is up to date
+npm test         # plays thousands of whole lives, wins every challenge, opens old saves, and checks the build
 npm start        # optional, tries your changes at http://localhost:8000
 ```
 
 | Where | What |
 |---|---|
-| `data.js` | All the writing and numbers: creatures, events, powers, jobs, homes, items, names |
+| `data.js` | The writing and numbers: creatures, events, powers, jobs, homes, items, names |
+| `eras.js` | The centuries: headlines, hunters, and the events and jobs that belong to one age |
+| `more.js` | Zombies, gargoyles, sirens and mummies, laid out as in `data.js` |
+| `saga.js` | Clans, rivals, families, heirlooms and challenges |
 | `engine.js` | The rules, without any drawing |
 | `art.js` | The portraits and scenes, drawn as SVG |
+| `sound.js` | A tune for each creature, written as notes and played by small synths |
+| `games.js` | The fight, the escape and the safe |
 | `ui.js` | Screens, saving, installing and save codes |
 | `tools/sw.src.js` | Keeps the game on the device for playing offline, and swaps in new versions |
 | `test/lives.js` | Simulated lives, for checking events and balance |
+| `test/challenges.js` | Wins every challenge, to show that it can be done |
+| `test/old-saves.json` | Saves from earlier versions, which must always open |
 
 `sw.js` and the version numbers in `index.html` are written by the build, so don't change them by hand.
 
@@ -49,6 +60,8 @@ npm start        # optional, tries your changes at http://localhost:8000
 Events are the list called `EV` in `data.js`. Each one has a creature (or `'*'` for everyone), the youngest and oldest age it can happen, the text, and the choices. Every choice has one or more outcomes: how likely it is, what happens, and what it changes. The short codes for changes are explained at the top of the file.
 
 A choice can also come back years later: give its outcome a mark such as `flag:glow`, then end the later event with `{ if: 'glow' }`.
+
+To keep an event to certain years, end it with `{ from: 1900, to: 1950 }`. In any text, `{bus|cart}` gives the first word from 1900 on and the second before that.
 
 ## Made with
 
