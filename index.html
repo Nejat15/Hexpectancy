@@ -4,7 +4,7 @@
 <meta name="description" content="Hexpectancy is a life sim about monsters. Be born as one of sixteen creatures, or half of two, anywhere from 1400 to today, and live year by year: school, work, friends, love, powers, expeditions, clans and crime, all while passing as human. Plays offline, on phones and computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#4a2366">
-<meta name="version" content="a00eb18a">
+<meta name="version" content="272352c9">
 <meta name="apple-mobile-web-app-title" content="Hexpectancy">
 <link rel="manifest" href="manifest.webmanifest?v=49a8f1a7">
 <link rel="icon" href="icon.png?v=bd6a63f9">
@@ -57,15 +57,16 @@ addEventListener('load', () => { if (!window.started && !/[?&]again=/.test(locat
 @media(max-width:820px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #cards .hum{grid-column:1/-1}#cards .hum button{flex-direction:row}#cards .hum i{aspect-ratio:auto;flex:0 0 36%;height:230px}#cards .hum span{align-self:center;font-size:18px}
 @media(max-width:480px){#cards .hum i{flex-basis:44%;height:190px}#cards span{font-size:15px;padding:10px 12px 14px}}
+.first .later{display:none}.guide{display:none}.first .guide{display:block}.tag{display:none!important}.first .tag{display:inline-block!important;font:700 14px/1 "Alegreya Sans",system-ui,sans-serif!important;background:var(--a);color:var(--ink);border-radius:99px;padding:5px 10px;margin:0 0 8px!important}
 </style>
 <main id="start">
-  <header><div><h1>Hexpectancy</h1><p>You are born, you grow up, you make poor decisions. You just happen to be a monster while you do it.</p></div>
-  <div class="row"><button class="big" id="random">Be born at random</button><button class="line" id="resume" hidden>Continue</button><button class="line" id="day">Today’s life</button><button class="line" id="chals">Challenges</button><button class="line" id="fams">Families</button><button class="line" id="achs">Collection</button><button class="line" id="get">Download</button><button class="line snd" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button></div><p id="keep" role="status"></p></header>
+  <header><div><h1>Hexpectancy</h1><p>You are born, you grow up, you make poor decisions. You just happen to be a monster while you do it.</p><p class="guide">New here? Press Be born and the game will pick somebody for you, or choose a creature below. It all opens up as you grow.</p></div>
+  <div class="row"><button class="big" id="random">Be born at random</button><button class="line" id="resume" hidden>Continue</button><button class="line later" id="day">Today’s life</button><button class="line later" id="chals">Challenges</button><button class="line later" id="fams">Families</button><button class="line later" id="achs">Collection</button><button class="line" id="get">Download</button><button class="line snd" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button></div><p id="keep" role="status"></p></header>
   <ul id="cards"></ul>
 </main>
 
 <style>
-#game{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}
+#game{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr)}
 #scene{position:relative;height:clamp(150px,27vh,230px);overflow:hidden}
 #who{position:absolute;inset:auto 0 0;padding:44px 16px 10px;background:linear-gradient(transparent,#000000b8);display:flex;align-items:end;justify-content:space-between;gap:12px}
 #who h2{font-size:clamp(26px,6vw,34px)}#who p{margin:3px 0 0;font-size:16px;line-height:1.25}
@@ -83,23 +84,26 @@ addEventListener('load', () => { if (!window.started && !/[?&]again=/.test(locat
 #log{overflow-y:auto;padding:14px 16px 20px;overscroll-behavior:contain}
 #log section{max-width:66ch;margin:0 auto 14px}#log h3{font-size:24px;margin-bottom:3px}#log p{margin:0 0 4px}
 .good{color:var(--good);font-weight:500}.bad{color:var(--bad);font-weight:500}.end{font-weight:700;font-size:20px}
-#dock{display:grid;grid-template-columns:1fr 1fr 1.45fr 1fr 1fr 1fr;gap:4px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
-#dock button{padding:6px 2px;font-size:15px;line-height:1.1;font-weight:500;display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px}
+#dock{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+#dock button{flex:1 1 0;padding:6px 2px;font-size:15px;line-height:1.1;font-weight:500;display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px}
 #dock button:hover{background:#ffffff1f}
 #dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#dock .age{background:var(--a)!important;color:var(--ink);font-weight:700;font-size:20px}
+#dock .age{flex-grow:1.45;background:var(--a)!important;color:var(--ink);font-weight:700;font-size:20px}
 #dock .age small{font-size:14px;font-weight:500}
-#skip{grid-column:1/-1;min-height:44px!important;background:#ffffff24}
+#dock .new{position:relative;background:#ffffff2e}#dock .new:not(.age)::after{content:'New';position:absolute;top:-7px;left:50%;transform:translateX(-50%);background:var(--a);color:var(--ink);font-size:13px;font-weight:700;border-radius:9px;padding:2px 8px}
+#tip{display:flex;align-items:center;gap:12px;padding:12px 16px 14px;background:var(--bg);font-size:16px;line-height:1.3;border-bottom:1px solid #ffffff2e}#tip div{flex:1}#tip b{display:block;font:700 22px/1.1 "Grenze Gotisch",Georgia,serif;color:var(--a)}#tip button{border:2px solid #ffffff80;flex:none}
+#skip{flex:0 0 100%!important;min-height:44px!important;background:#ffffff24}
 @media(min-width:900px){
- #game{grid-template:minmax(0,1fr) auto auto/minmax(330px,42%) minmax(0,1fr)}
- #scene{height:auto;grid-area:1/1}#low{grid-area:2/1/4/2}#goal{padding:14px 22px 0;font-size:16px}#bars{grid-template-columns:repeat(2,minmax(0,1fr));padding:18px 22px 24px;gap:14px 24px}#bars div{font-size:17px}
- #log{grid-area:1/2/3/3;padding:26px 32px}#dock{grid-area:3/2;padding:12px 20px 16px;align-self:end}
+ #game{grid-template:minmax(0,1fr) auto auto auto/minmax(330px,42%) minmax(0,1fr)}
+ #scene{height:auto;grid-area:1/1}#low{grid-area:2/1/5/2}#tip{grid-area:3/2;border-radius:14px 14px 0 0;margin:0 20px}#goal{padding:14px 22px 0;font-size:16px}#bars{grid-template-columns:repeat(2,minmax(0,1fr));padding:18px 22px 24px;gap:14px 24px}#bars div{font-size:17px}
+ #log{grid-area:1/2/3/3;padding:26px 32px}#dock{grid-area:4/2;padding:12px 20px 16px;align-self:end}
 }
 </style>
 <main id="game" hidden>
   <div id="scene"><div id="art"></div><button id="menu">Menu</button><button class="snd" id="snd2" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button><span id="yr"></span><div id="who"><div><h2 id="nm"></h2><p id="sub"></p></div><strong id="gold"></strong></div></div>
   <div id="low"><p id="goal" hidden></p><dl id="bars"></dl></div>
   <div id="log" class="paper" tabindex="0" aria-label="Your life so far" aria-live="polite"></div>
+  <div id="tip" role="status" hidden></div>
   <nav id="dock"></nav>
 </main>
 
@@ -117,7 +121,7 @@ dialog::backdrop{background:#0000008c}
 .opt{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--bg);color:#fff;margin:0 0 8px;padding:10px 16px;font-weight:500;line-height:1.25}
 .opt>span{flex:1}.opt small{display:block;font-size:15px;font-weight:400;opacity:.92}.opt em{flex:none;font-style:normal;white-space:nowrap;font-size:15px}
 .opt:disabled{opacity:1;background:#00000014;color:var(--ink)}
-.opt:hover:not(:disabled){filter:brightness(1.18)}
+.opt.quiet{background:#00000014;color:var(--ink)}.opt:hover:not(:disabled){filter:brightness(1.18)}.opt.quiet:hover:not(:disabled){filter:none;background:#00000026}
 .del{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;list-style:none}
 .del li{padding:3px 11px;border-radius:99px;background:#fff;font-weight:700;font-size:15px}
 .mini{height:8px;border-radius:4px;background:#ffffff40;margin-top:6px;overflow:hidden}.mini i{display:block;height:100%;background:var(--a)}
@@ -125,7 +129,7 @@ dialog::backdrop{background:#0000008c}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .pic{height:190px;margin:0 -20px 12px;overflow:hidden}
 .dots,.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.dots button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #fff}.dots .own{width:auto;border-radius:22px;padding:0 14px;background:#00000014;border-color:transparent;font-weight:500}
-.tags button{background:#00000014;border-radius:22px;font-weight:500}.dots [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}.tags [aria-pressed=true]{background:var(--ink);color:#fff}.glass{width:240px;height:240px;margin:0 auto 14px;border-radius:120px 120px 16px 16px;overflow:hidden;border:5px solid var(--ink)}
+.tags button{background:#00000014;border-radius:22px;font-weight:500}.dots [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}.tabs{position:sticky;top:-4px;z-index:2;background:var(--pale);padding:4px 0 8px;margin:0 0 6px;gap:5px;flex-wrap:nowrap}.tabs button{flex:1 1 auto;padding:8px 4px;font-size:16px}.tags [aria-pressed=true]{background:var(--ink);color:#fff}.glass{width:240px;height:240px;margin:0 auto 14px;border-radius:120px 120px 16px 16px;overflow:hidden;border:5px solid var(--ink)}
 .stat{display:grid;grid-template-columns:1fr auto;font-weight:500;margin-bottom:10px}.stat div{grid-column:1/-1;height:10px;border-radius:5px;background:#0000001f;overflow:hidden;margin-top:4px}.stat i{display:block;height:100%;background:var(--bg)}
 .place{height:180px}.shelf{margin:0 0 14px}.shelf>b{display:block;font-size:18px}.shelf small{font-size:15px}.shelf ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 0;padding:10px 8px;border-radius:12px;background:var(--bg);color:#fff;text-align:center;font-size:14px;line-height:1.2}.shelf i{display:block;width:56px;height:56px;margin:0 auto 6px;border-radius:12px;padding:5px;background:#ffffff26;font:700 34px/46px "Grenze Gotisch",Georgia,serif}.shelf .gone{opacity:.75}
 dialog.wide{width:min(720px,calc(100vw - 20px))}.map{position:relative;overflow:hidden;margin:0 -20px 14px;aspect-ratio:520/340}.map svg{position:absolute;inset:0}.map button{position:absolute;transform:translate(-50%,16px);min-height:44px;padding:7px 0;background:none;font-size:15px;line-height:1}.map button::before{content:'';position:absolute;inset:-54px -8px 0}.map button{color:#fff;font-weight:700}.map button::after{content:'';position:absolute;inset:7px -9px;border-radius:99px;background:var(--ink);z-index:-1;opacity:.92}.map button:hover::after{background:var(--bg)}
@@ -147,5 +151,5 @@ textarea{display:block;width:100%;margin:0 0 10px;padding:8px 12px;border-radius
 </style>
 <dialog id="dlg" aria-labelledby="dt"><div id="dh"><h2 id="dt"></h2><button id="dx">Close</button></div><div id="db"></div></dialog>
 
-<script src="data.js?v=9e0f0fe6"></script><script src="eras.js?v=d1c44765"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=fe136a00"></script><script src="ventures.js?v=7d88d7cb"></script><script src="kin.js?v=97cc1201"></script><script src="human.js?v=c3ed49af"></script><script src="town.js?v=ef8b1ac5"></script><script src="council.js?v=80a19b5f"></script><script src="craft.js?v=d5bf79b2"></script><script src="daily.js?v=6ce57915"></script><script src="trove.js?v=9314b76a"></script><script src="events.js?v=0d92b94a"></script><script src="events2.js?v=218b9cd7"></script><script src="engine.js?v=1840ec1f"></script><script src="art.js?v=77ad7fd2"></script><script src="places.js?v=71287333"></script><script src="sound.js?v=309629a5"></script><script src="games.js?v=4b0bf582"></script><script src="ui.js?v=3a2e0550"></script>
+<script src="data.js?v=0b869927"></script><script src="eras.js?v=d1c44765"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=fe136a00"></script><script src="ventures.js?v=fc13a86b"></script><script src="kin.js?v=97cc1201"></script><script src="human.js?v=c3ed49af"></script><script src="town.js?v=ef8b1ac5"></script><script src="council.js?v=80a19b5f"></script><script src="craft.js?v=d5bf79b2"></script><script src="daily.js?v=8d80e3bf"></script><script src="trove.js?v=9314b76a"></script><script src="events.js?v=0d92b94a"></script><script src="events2.js?v=218b9cd7"></script><script src="peril.js?v=58b3e557"></script><script src="gaol.js?v=b6abeead"></script><script src="after.js?v=ca72e226"></script><script src="engine.js?v=31d26350"></script><script src="first.js?v=3958a4a9"></script><script src="art.js?v=505416e9"></script><script src="places.js?v=cb3b039b"></script><script src="sound.js?v=30b829c2"></script><script src="games.js?v=4b0bf582"></script><script src="ui.js?v=e380d401"></script>
 </body></html>

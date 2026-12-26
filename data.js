@@ -67,7 +67,7 @@ const SP = {
     pet: 'goat you were meant to eat', skip: 'Nap on the hoard for a decade' }
 };
 
-const HOMECOST = [6000, 45000, 220000, 900000];
+const HOMECOST = [6000, 40000, 180000, 650000];
 
 const POW = {
   vampire: [

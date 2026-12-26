@@ -9,7 +9,7 @@ function seeded(text) { let h = 1779033703; for (const c of text) h = Math.imul(
 function dayOf(key) { const r = seeded('hexpectancy ' + key), all = [...(key < '2026-12-27' ? KINDS.slice(0, 12) : KINDS), 'human']; for (let i = 0; i < 5; i++) r(); return { key, sp: all[Math.floor(r() * all.length)], y0: STARTS[Math.floor(r() * STARTS.length)], g: Math.floor(r() * GOALS.length), n: NAMES.first[Math.floor(r() * NAMES.first.length)] }; }
 const dayTitle = key => { const [y, m, d] = key.split('-'); return `${+d} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]}`; };
 function startDaily(key) {
-  const d = dayOf(key); if (S && !S.dead && !S.daily) META.park = S; else if (!S || !S.daily) META.park = null;
+  const d = dayOf(key); if (going() && !S.daily) META.park = S; else if (!S || !S.daily) META.park = null;
   const real = Math.random; Math.random = seeded('birth ' + key); try { newLife(d.sp, { y0: d.y0, n: d.n }); } finally { Math.random = real; }
   S.daily = key; S.goal = d.g; META.daily[key] = META.daily[key] || { s: null, st: 0, a: 0 }; const keys = Object.keys(META.daily).sort(); while (keys.length > 60) delete META.daily[keys.shift()];
 }

@@ -1,18 +1,21 @@
 // Plays thousands of whole lives, half of them badly, and checks every event, ending and number on the way.
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const N = +process.env.LIVES || 60, OLD = fs.existsSync(__dirname + '/old-saves.json') ? JSON.parse(fs.readFileSync(__dirname + '/old-saves.json')) : [];
 const out = new Function('N', 'OLD', src + `
-const bad = [], used = new Set();
+const bad = [], used = new Set(), PCHK = [], did = new Set();
 // the writing
+for (const p of PERIL) { if (p.c.length !== 3 || !(p.who === '+' || SP[p.who]) || !p.end) bad.push('odd close call ' + p.t); for (const c of p.c) { if (!'hwlsc'.includes(c.k) || ![1, 2, 3].includes(c.d) || !c.win || !c.lose || !c.wf) bad.push('odd way out ' + p.t + JSON.stringify(c)); PCHK.push([c.wf, p.t], [c.lf, p.t]); } } for (const k in SP) if (!PERIL.some(p => p.who === k)) bad.push('no close call for ' + k);
+for (const m of MATES) PCHK.push([m[2], m[0]]); for (const k in AJOBS) for (const j of AJOBS[k]) PCHK.push([j[2], j[0]]);
 if (new Set(REC.map(r => [...r[2]].sort().join())).size !== REC.length || REC.some(r => r[2].some(k => !ING[k]) || typeof r[5] !== 'function')) bad.push('two recipes share a pot'); for (const m of MOTIONS) if (![...m[4], ...m[5]].every(k => KINDS.includes(k)) || m[4].some(k => m[5].includes(k))) bad.push('odd motion ' + m[1]);
 for (const L of [JOBS, BIZ, CHAL, ACH, MOTIONS, REC, DEST.map(d => [d.id])]) if (new Set(L.map(x => x[0])).size !== L.length) bad.push('two things share a name: ' + L.map(x => x[0]).find((x, i, a) => a.indexOf(x) !== i)); for (const d of DEST) if (d.relics.length !== 3 || d.rooms.length !== 4 || d.rooms.some(r => r[1].length !== 2 || r[1].some(w => !'hwls'.includes(w[1]) || w.length !== 4))) bad.push('odd place ' + d.n);
-const chk = (e, w) => (e || '').split(' ').forEach(t => { if (t && !/^((h|m|w|l|s|c|k|p|f|v|\\$|clan|riv|kid|me|nb|pet)[+-]\\d+|friend|moved|fired|(special|cover|jail):\\d+|flag:\\w+|give:\\w+|die:\\w+)$/.test(t)) bad.push('unknown change ' + t + ' in ' + w); });
+const chk = (e, w) => (e || '').split(' ').forEach(t => { if (t && !/^((h|m|w|l|s|c|k|p|f|v|\\$|clan|riv|kid|me|nb|pet|rs|wd|fav|pc)[+-]\\d+|friend|moved|fired|(special|cover|jail):\\d+|flag:\\w+|give:\\w+|die:\\w+)$/.test(t)) bad.push('unknown change ' + t + ' in ' + w); });
+PCHK.forEach(([e, w]) => chk(e, w));
 EV.forEach(e => { const X = e[5] || {}; if (X.town && !KIND[X.town] || X.nb && !NB[X.nb]) bad.push('no such place ' + e[3]); for (const g of JSON.stringify(e).match(/give:\\w+/g) || []) if (!ING[g.slice(5)]) bad.push('no ingredient ' + g); if (JSON.stringify(e).includes('{pet}') !== !!X.pet || JSON.stringify(e).includes('{child}') !== !!X.kid) bad.push('missing condition ' + e[3]); if (!'*+'.includes(e[0]) && !SP[e[0]]) bad.push('no creature ' + e[0]); if (e[1] > e[2]) bad.push('impossible age ' + e[3]); e[4].forEach(c => c[1].forEach(o => { if (o.length !== 3) bad.push('odd outcome in ' + e[3]); chk(o[2], e[3]); })); });
 for (const k in SP) { POW[k].forEach(p => p[3].forEach(o => chk(o[2], k + ' ' + p[0]))); if (!CLAN[k] || !NAMES.last[k] || SP[k].homes.length !== 4 || !JOBS.some(j => j[5] === k)) bad.push('something is missing for ' + k); }
 const all = JSON.stringify(EV); EV.forEach(e => { if (e[5] && e[5].if && !all.includes('flag:' + e[5].if)) bad.push('nothing leads to ' + e[5].if); if (e[5] && e[5].from > (e[5].to || 9999)) bad.push('impossible years ' + e[3]); });
 if (Object.keys(EVID).length !== EV.length) bad.push('two events share a text');
 if ((all + JSON.stringify(POW)).replace(/\\{(friend|rival|town|love|child|age|pet|baker|vicar|widow|landlord|constable)\\}/g, '').replace(/\\{[^{}|]*\\|[^{}|]*\\}/g, '').match(/"[^"]*[{][^"\\[]*[|][^"]*"/)) bad.push('a broken {now|then}');
-for (let y = 1400; y < 2400; y += 25) for (const k in SP) { S = null; newLife(k, { y0: y }); S.age = 40; const n = EV.filter(e => ((k === 'human' ? '+' : '*+').includes(e[0]) || e[0] === k) && !(e[5] && (e[5].if || e[5].clan != null || e[5].kid || e[5].pet || e[5].cn || e[5].mayor || e[5].town)) && e[1] <= 40 && e[2] >= 40 && !(e[5] && (e[5].from > y + 40 || e[5].to < y + 40))).length; if (n < 25) bad.push('only ' + n + ' events for ' + k + ' in ' + (y + 40)); if (JOBS.filter(j => jobOpen(j) && (!j[5] || j[5] === k)).length < 8) bad.push('few jobs ' + y); }
+for (let y = 1400; y < 2400; y += 25) for (const k in SP) { S = null; newLife(k, { y0: y }); S.age = 40; const n = EV.filter(e => ((k === 'human' ? '+' : '*+').includes(e[0]) || e[0] === k) && !(e[5] && (e[5].if || e[5].clan != null || e[5].kid || e[5].pet || e[5].cn || e[5].mayor || e[5].town || e[5].gaol || e[5].after)) && e[1] <= 40 && e[2] >= 40 && !(e[5] && (e[5].from > y + 40 || e[5].to < y + 40))).length; if (n < 25) bad.push('only ' + n + ' events for ' + k + ' in ' + (y + 40)); if (JOBS.filter(j => jobOpen(j) && (!j[5] || j[5] === k)).length < 8) bad.push('few jobs ' + y); }
 
 const sane = w => { for (const k in S.bag) if (!(S.bag[k] >= 0)) throw Error('bag ' + k); if (S.cn) for (const k in S.cn.rel) if (!(Math.abs(S.cn.rel[k]) <= 100)) throw Error('council ' + k + S.cn.rel[k]); { const T = town(); if (T.nb.length !== 5 || !(T.g >= 0 && T.g <= 100) || !(Math.abs(T.me) <= 100)) throw Error('town ' + JSON.stringify(T)); } if (!Number.isFinite(body())) throw Error('body'); for (const b of S.biz) if (!Number.isFinite(b.rep) || b.lv < 1 || b.lv > 5) throw Error('biz ' + JSON.stringify(b)); for (const k of ['h', 'm', 'w', 'l', 's', 's2', 'c', 'gold', 'k', 'y0', 'age']) if (!Number.isFinite(S[k])) throw Error(w + ': ' + k + ' is ' + S[k]); if (S.gold < 0) throw Error(w + ': gold ' + S.gold); for (const k of ['h', 'm', 'w', 'l', 's', 's2', 'c']) if (S[k] < 0 || S[k] > 100) throw Error(w + ' ' + k + S[k]); if (S.clan && !(S.clan.r >= 0 && S.clan.r <= 5 && S.clan.st >= 0)) throw Error('clan ' + JSON.stringify(S.clan)); for (const p of S.ppl) if (!Number.isFinite(p.r) || !Number.isFinite(p.a)) throw Error(w + ' person ' + JSON.stringify(p)); };
 const texts = () => S.log.map(g => g.l.map(x => x[0]).join(' ')).join(' ');
@@ -20,7 +23,7 @@ function turn(mode) {
   if (mode === 'active' && S.age >= 5) {
     for (const [sp, q, key] of S.sp2 ? [[S.sp, 'p', 's'], [S.sp2, 'q', 's2']] : [[S.sp, 'p', 's']]) { const P = POW[sp].map((p, i) => [p, i]).filter(([p]) => S.age >= p[2] && S.gold >= (p[4] || 0)); if (S[key] < 60 && P[0]) power(P[0][1], sp); if (P.length && chance(.4) && !S.dead) power(pick(P)[1], sp); }
     if (S.dead) return;
-    if (S.jail) escape(chance(.3) ? chance(.5) : undefined);
+    if (S.jail) { const k = pick(Object.keys(gaolDay)); gaolDay[k](); did.add('gaol ' + k); gaolDay.letters(); if (S.jail && !S.dead) { const L = ['dig', 'dig', 'dig', 'sneak', ...(S.gold >= bribeCost() ? ['bribe'] : []), ...(S.gold >= 800 && !S.pen.app ? ['appeal'] : []), ...(S.pen.rs >= 50 ? ['riot'] : [])], w = pick(L); if (chance(.5)) { wayOut[w](w === 'sneak' && chance(.3) ? chance(.5) : undefined); did.add('out ' + w); } } if (S.jail && !S.pen) bad.push('no cell'); }
     else {
       if (S.age > 6 && S.age < 18) study(); if (S.age === 18) enrol();
       if (S.age >= 18 && !S.job && !S.uni) { const L = JOBS.filter(j => (!j[5] || j[5] === S.sp || j[5] === S.sp2) && jobOpen(j) && canJob(j)); if (L.length) apply(pick(L)[0]); }
@@ -42,13 +45,22 @@ function turn(mode) {
       }
       if (S.c < 35) { life.low(); if (S.gold > 1500 && S.age > 17 && chance(.4)) life.move(); } if (S.ail && S.gold > 600) life.heal();
       if (S.gold > HOMECOST[Math.min(3, S.home + 1)] * 1.5 && S.home < 3) buyHome(S.home + 1);
-      if (S.age >= 18 && chance(.02)) crime(rnd(4), chance(.3) ? chance(.5) : undefined);
+      if (S.age >= 18 && chance(.04)) crime(rnd(4), chance(.3) ? chance(.5) : undefined);
     }
   }
   if (S.dead) return;
   ((SP[S.sp].skip || (SP[S.sp2] || {}).skip) && S.age > 40 && chance(.5) && !S.jail) ? skip() : ageUp();
-  if (S.ev) { const v = eventView(); if (v.c.some(c => !c) || !v.t) bad.push('empty event'); if (!S.ev.hunter) used.add(S.ev.i); choose(rnd(v.c.length), S.ev.hunter && chance(.3) ? chance(.5) : undefined); }
+  if (S.ev) { const v = eventView(); if (v.c.some(c => !c) || !v.t) bad.push('empty event'); if (!S.ev.hunter && !S.ev.peril) used.add(S.ev.i); choose(rnd(v.c.length), S.ev.hunter && chance(.3) ? chance(.5) : undefined); }
   sane(S.sp + ' ' + S.age);
+}
+// what comes next: play it, then go back to where the family was, or on
+let beyonds = 0, backs = 0;
+function after() {
+  const ok = w => { for (const k of ['y', 'fav', 'pc', 'tk']) if (!Number.isFinite(S.af[k]) || S.af[k] < 0) throw Error(w + ' ' + k + S.af[k]); if (S.af.fav > 100 || S.af.pc > 100) throw Error(w); };
+  beyond(); beyonds++; const n = between(1, 45);
+  for (let i = 0; i < n; i++) { ageUp(); ok('after'); if (S.ev) { const v = eventView(); if (!v.t || v.c.length !== 3) bad.push('odd after ' + v.t); used.add(S.ev.i); choose(rnd(3)); } ok('chosen');
+    afterAct.job(rnd(3)); const H = here(); if (H.length) afterAct.sit(pick(H).id); const L = S.ppl.filter(p => p.alive && p.role !== 'ex'); if (L.length) afterAct[pick(['watch', 'sign', 'haunt'])](pick(L).id); if (S.af.fav >= 20 && S.af.gift < 3 && chance(.2)) afterAct.gift(); if (S.af.fav >= 20 && chance(.1)) afterAct.word(); if (!S.af.called) (chance(.5) ? afterAct.wait : afterAct.push)(); if (S.af.fav >= 25 && chance(.15)) afterAct.move(pick(['up', 'mid', 'down'].filter(k => k !== S.af.at))); ok('did'); }
+  const t = texts(), m = t.match(/undefined|NaN|[{}|]|\\[object| null|  /); if (m) bad.push('odd text after: …' + t.slice(Math.max(0, m.index - 50), m.index + 40)); mend(); ok('mended'); return n;
 }
 const lines = []; let trips = 0, gens = 0, leaders = 0, truces = 0, wins = 0;
 for (const mode of ['idle', 'active']) for (const sp of [...Object.keys(SP), 'half']) {
@@ -60,6 +72,8 @@ for (const mode of ['idle', 'active']) for (const sp of [...Object.keys(SP), 'ha
       if (S.st.led) leaders++; if (S.flags.truce) truces++; hunters += S.st.hunters || 0;
       finish(); if (!g) { ages.push(S.age); golds.push(S.gold); }
       const t = texts(); const m = t.match(/undefined|NaN|[{}|]|\\[object| null|  /); if (m) bad.push('odd text: …' + t.slice(Math.max(0, m.index - 50), m.index + 40)); JSON.stringify(S);
+      if (chance(.5)) { const y0 = S.y0 + S.age, n = after(), H = heirs(); if (H.length && chance(.6)) { const a = H[0].a; playHeir(H[0].id); if (S.y0 + S.age !== y0 + n || S.age !== a) bad.push('the years do not add up'); sane('heir after'); gens++; continue; }
+        if (S.sp !== 'ghost' && S.sp2 !== 'ghost' && chance(.4) && backs < 400) { const a = nowAge(), y = year(); comeBack(); backs++; if (S.age !== a || year() !== y || body() !== 18 || S.dead) bad.push('came back wrong'); sane('back'); mend(); continue; } if (chance(.5)) { restHere(); break; } bornAgain(pick([...KINDS, 'human'])); sane('again'); continue; }
       if (!heirs().length) break; playHeir(pick(heirs()).id); gens++; sane('heir'); mend(); sane('heir mended');
     }
   }
@@ -72,7 +86,7 @@ for (const o of OLD) { META = o.META; S = o.S; mend(); sane('old save'); if (S.e
 { META = JSON.parse(JSON.stringify(kept)); newLife('witch', { n: 'Kept', y0: 1750 }); S.age = 40; const own = JSON.stringify(S); const kinds = new Set(), goals = new Set();
   for (let i = 1; i <= 28; i++) for (const m of ['01', '05', '11']) { const key = '2027-' + m + '-' + String(i).padStart(2, '0'), d = dayOf(key); kinds.add(d.sp); goals.add(d.g); startDaily(key); const born = [S.n, S.ln, S.town, S.h, S.w, S.l, S.sp, S.y0, S.ppl.map(p => p.n)].join(); startDaily(key); if (born !== [S.n, S.ln, S.town, S.h, S.w, S.l, S.sp, S.y0, S.ppl.map(p => p.n)].join()) bad.push('daily births differ ' + key); let g = 0; while (!S.dead && g++ < 3000) turn('active'); finish(); const R = META.daily[key]; if (!(R.st >= 0 && R.st <= 5) || !Number.isFinite(R.s) || heirs().length || /undefined|NaN/.test(dayShare(key))) bad.push('daily result ' + key + JSON.stringify(R)); const L = GOALS[d.g][3](d); if (L.some((x, j) => j && x <= L[j - 1])) bad.push('daily stars ' + key); }
   unpark(); if (JSON.stringify(S) !== own) bad.push('the daily life changed the real one'); if (kinds.size < 15 || goals.size < 10) bad.push('daily variety ' + kinds.size + ' ' + goals.size); if (Object.keys(META.daily).length > 60) bad.push('too many days kept'); }
-return { bad: [...new Set(bad)], lines, unseen: EV.filter(e => !used.has(evKey(e[3]))).map(e => e[3].slice(0, 60)), events: EV.length, ach: ACH.filter(a => !kept.ach[a[0]] && !['daily', 'five', 'week'].includes(a[0])).map(a => a[1]), chal: CHAL.filter(c => !kept.chal[c[0]]).map(c => c[1]), gens, trips, relics: Object.keys(kept.relics).length, rec: Object.keys(kept.rec).length, relAll: RELICS.length, recAll: REC.length, leaders, truces, old: OLD.length };
+return { bad: [...new Set(bad)], lines, unseen: EV.filter(e => !used.has(evKey(e[3]))).map(e => e[3].slice(0, 60)), events: EV.length, ach: ACH.filter(a => !kept.ach[a[0]] && !['daily', 'five', 'week'].includes(a[0])).map(a => a[1]), chal: CHAL.filter(c => !kept.chal[c[0]]).map(c => c[1]), gens, trips, relics: Object.keys(kept.relics).length, rec: Object.keys(kept.rec).length, relAll: RELICS.length, recAll: REC.length, leaders, truces, old: OLD.length, beyonds, backs, did: [...did].sort() };
 `)(N, OLD);
-console.log(out.lines.join('\n')); console.log(out.events + ' events, ' + out.gens + ' heirs, ' + out.trips + ' expeditions, ' + out.relics + ' of ' + out.relAll + ' relics, ' + out.rec + ' of ' + out.recAll + ' recipes, ' + out.leaders + ' clan leaders, ' + out.truces + ' truces, ' + out.old + ' old saves opened'); console.log('never came up:', out.unseen, '\nachievements never won:', out.ach, '\nchallenges never won:', out.chal);
+console.log(out.lines.join('\n')); console.log(out.events + ' events, ' + out.gens + ' heirs, ' + out.trips + ' expeditions, ' + out.relics + ' of ' + out.relAll + ' relics, ' + out.rec + ' of ' + out.recAll + ' recipes, ' + out.leaders + ' clan leaders, ' + out.truces + ' truces, ' + out.old + ' old saves opened, ' + out.beyonds + ' trips beyond, ' + out.backs + ' ghosts who came back'); console.log('in gaol: ' + out.did.join(', ')); console.log('never came up:', out.unseen, '\nachievements never won:', out.ach, '\nchallenges never won:', out.chal);
 if (out.bad.length) { console.error('FAILED', out.bad.slice(0, 20)); process.exit(1); } console.log('all good');

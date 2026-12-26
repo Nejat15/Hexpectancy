@@ -5,12 +5,15 @@ A life sim where you are born, grow up and make poor decisions. You just happen 
 Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, gargoyle, siren, mummy, troll, skeleton, djinn or yeti, or half of two, or plain human, and live one year at a time. Go to school, find work, make friends, fall in love, commit the odd crime, and try to pass as human.
 
 - **Your own stat.** Every creature has one that drains each year: Blood for vampires, Fire for dragons, Freshness for zombies. Top it up with that creature's powers. Half-and-halfs have two.
-- **Cover.** This is how well you pass as human. If it runs out, a hunter comes.
+- **Cover.** This is how well you pass as human. When it runs low, a hunter may come.
+- **Close calls.** A handful of times in a life, something could really end you. Each way out leans on a stat, and shows how risky it is.
 - **The centuries.** Be born anywhere from 1400 to 2000 and live through what follows. Jobs, events and hunters change with the times.
 - **Lifespans.** A werewolf gets about 84 years, a mummy about 1,000.
 - **Families.** Have children and you can carry on as one of them when you die. Heirlooms, grudges and reputations are passed down, and the whole family is kept in a tree.
 - **Living towns.** Fourteen towns of seven kinds, drawn as maps you can walk around. Neighbours remember you, and the place changes with the centuries. You can end up mayor, or the reason nobody goes out after dark.
 - **The Night Council.** Sixteen clans, one table. Vote on the law, make allies, and take the High Seat.
+- **The Under-Gaol.** Get caught and you serve your time: a cellmate, a warder, a name to make, and five ways out.
+- **What comes next.** After a life ends you can carry on in one of three departments, find the people you lost, look in on the family, and come back as your child, a ghost or somebody new.
 - **Magic and beasts.** Discover 24 recipes, and raise, train and breed 20 kinds of beast.
 - **Changing sides.** A creature can become human, and a human can become a creature.
 - **Today's life.** The same creature, year and goal for everybody, once a day, with a result to share.
@@ -18,8 +21,10 @@ Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, ga
 - **Expeditions.** Go deeper or go home. Twelve places and 36 relics, and the relics you find are kept for good.
 - **Businesses.** Open a bar, a theatre or a bank, build it up to five stars, and pass it on.
 - **Clans and rivals.** Rise through a clan until you run it. Fall out with a rival for life, or make it up.
-- **Challenges.** Thirty-two goals, from never leaving town to living from 1400 to 2030.
+- **Challenges.** Thirty-four goals, from never leaving town to living from 1400 to 2030.
 - **Mini-games.** Fight, escape or crack the safe yourself, or leave it to luck.
+
+The first life opens up one thing at a time, so nobody has to learn it all at once.
 
 Works with touch, mouse or keyboard (`Space` ages you up), on phones and computers.
 
@@ -59,6 +64,8 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `daily.js` | Today's life |
 | `trove.js` | More places, recipes, beasts, businesses, jobs, laws and challenges |
 | `events.js`, `events2.js` | The big packs of events, one to a line |
+| `peril.js`, `gaol.js`, `after.js` | Close calls, prison, and what comes after a life |
+| `first.js` | What opens when in a player's first life |
 | `engine.js` | The rules, without any drawing |
 | `art.js` | The portraits and scenes, drawn as SVG |
 | `places.js` | Pictures of expeditions, relics, towns and beasts |

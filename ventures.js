@@ -53,7 +53,7 @@ const RELICP = [0, .14, .4, .7, 1];
 function tripView(ev) {
   const d = destOf(ev.trip);
   if (ev.camp) return { t: `${ev.got ? `You have ${ev.got === 1 ? 'one good find' : ev.got + ' good finds'} and ${gold(ev.gold)} in the bag.` : 'So far you have nothing but a story.'} ${ev.step === 3 ? 'There is one place left, and it is the worst.' : 'It gets harder from here, and better.'}`, c: ['Go deeper', 'Go home'], title: d.n };
-  const r = d.rooms[ev.order[ev.step]]; return { t: r[0], c: r[1].map(w => w[0]), sub: r[1].map(w => { const p = oddsOf(ev, w[1]); return `${wayName(w[1])}. ${p > .8 ? 'Looks easy' : p > .62 ? 'Should be all right' : p > .45 ? 'Could go either way' : 'You wouldn’t bet on it'}`; }), title: d.n };
+  const r = d.rooms[ev.order[ev.step]]; return { t: r[0], c: r[1].map(w => w[0]), sub: r[1].map(w => { const p = oddsOf(ev, w[1]); return `${wayName(w[1])}. ${p > .8 ? 'Easy enough' : p > .62 ? 'Should be all right' : p > .45 ? 'Could go either way' : 'You wouldn’t bet on it'}`; }), title: d.n };
 }
 function tripChoose(ev, ci) { // returns what happened. Sets S.ev when there's more to come
   const d = destOf(ev.trip), home = how => {
