@@ -48,7 +48,7 @@ function newLife(sp, o = {}) {
   }
   return S;
 }
-const plural = sp => ({ werewolf: 'werewolves', witch: 'witches', fae: 'faeries', mer: 'merfolk', human: 'humans', mummy: 'mummies' })[sp] || SP[sp].n.toLowerCase() + 's';
+const plural = sp => ({ werewolf: 'werewolves', witch: 'witches', fae: 'faeries', mer: 'merfolk', human: 'humans', mummy: 'mummies', djinn: 'djinn' })[sp] || SP[sp].n.toLowerCase() + 's';
 
 function fx(str, ctx) {
   if (!str) return;
@@ -101,7 +101,7 @@ function finish() { // called once per death
   const kids = S.ppl.filter(p => p.role === 'child').length, ladder = S.job && S.job.lv === 3;
   if (S.k >= 60) award('saint'); if (S.k <= -50) award('wicked');
   if (isHuman() && !S.st.turned) award('plain');
-  META.done[S.sp] = 1; if (S.sp2) { META.done[S.sp2] = 1; award('mix'); } if (KINDS.every(k => META.done[k])) award('all');
+  META.done[S.sp] = 1; if (S.sp2) { META.done[S.sp2] = 1; award('mix'); } if (KINDS.slice(0, 12).every(k => META.done[k])) award('all'); if (KINDS.every(k => META.done[k])) award('kin');
   S.dead.ribbon = S.clan && S.clan.r > 4 ? 'Clan leader' : S.flags.heist ? 'Master thief' : S.k >= 60 ? 'Suspiciously kind' : S.k <= -50 ? 'Thoroughly rotten' : S.gold >= 1e6 ? 'Hoarder' : ladder || S.flags.top ? 'Top of the ladder' : kids >= 4 ? 'Big family'
     : S.flags.gaol ? 'Repeat offender' : S.age >= spanS() ? 'Outlasted everyone' : S.age < 30 ? 'Brief but vivid' : S.m >= 75 ? 'Content' : S.c < 25 ? 'Badly kept secret' : 'Quietly odd';
   log(`${S.n} ${S.ln} ${S.dead.why}, aged ${S.age}.`, 'end');
@@ -188,7 +188,7 @@ function ageUp(quiet) {
 
   rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); townYear(quiet); councilYear(); petYear(quiet); if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
 
-  if (S.age >= 100) award('old'); if (S.age >= 300) award('ancient'); if (S.gold >= 1e6) award('rich');
+  if (S.age >= 100) award('old'); if (S.age >= 300) award('ancient'); if (S.gold >= 1e6) award('rich'); if (S.gold >= 1e7) award('rich2');
 
   // endings and crises
   const slow = S.items.includes('clock') ? .12 : 0, x = old01 - slow;
@@ -225,6 +225,7 @@ function mend() { // a save from an earlier version
   S.items = S.items.filter(i => ITEMS.some(x => x[0] === i)); if (S.job && !jobDef(S.job.id)) S.job = null;
   if (!S.y0) S.y0 = new Date().getFullYear() - S.age;                   // from before there were years
   for (const [k, v] of Object.entries({ sp2: '', s2: 75, st: {}, clan: null, hl: [], o: {}, chal: null, biz: [], off: 0, tw: {}, bag: {}, pot: {}, cn: null, mayor: null })) if (S[k] === undefined || S[k] === null && v !== null) S[k] = v;
+  if (S.cn) for (const k of KINDS) if (!Number.isFinite(S.cn.rel[k])) S.cn.rel[k] = between(-15, 25);     // clans that joined later
   if (!S.line) S.line = 'l' + Date.now().toString(36) + rnd(1e6).toString(36);
   for (const p of S.ppl) if (p.role === 'pet' && !BEAST[p.kind]) { p.kind = 'own'; p.tr = p.tr || 0; }
   if (S.job && !S.st.jobs) S.st.jobs = 1; if (S.chal && !chal(S.chal)) S.chal = null; if (S.sp2 && !SP[S.sp2]) S.sp2 = '';
@@ -308,7 +309,7 @@ const life = {
   walk: () => act('walk', () => { fx('h+6 m+3'); return 'You took up long night walks. Owls know you by name.'; }),
   read: () => act('read', () => { fx('w+4'); return pick(['You read a shelf of forbidden books. Mostly recipes.', 'You learned chess from a book and beat the book.', 'You learned a new language. It is rude in all the right ways.']); }),
   groom: () => act('groom', () => { S.gold -= 200; fx(chance(.8) ? 'l+5 m+2' : 'l-3 m-4'); return 'You had a full makeover at a {salon|barber’s} that asks no questions.'; }),
-  heal: () => act('heal', () => { S.gold -= 600; if (S.ail) { const n = S.ail.n; if (chance(.8)) { S.ail = null; fx('h+14'); return `The healer cured your ${n} with something that was still moving.`; } return `The healer tried everything on your ${n}, including shouting.`; } fx('h+9'); return 'The healer says you are in fine shape, considering.'; }),
+  heal: () => act('heal', () => { S.st.healed = 1; S.gold -= 600; if (S.ail) { const n = S.ail.n; if (chance(.8)) { S.ail = null; fx('h+14'); return `The healer cured your ${n} with something that was still moving.`; } return `The healer tried everything on your ${n}, including shouting.`; } fx('h+9'); return 'The healer says you are in fine shape, considering.'; }),
   trip: () => act('trip', () => { S.gold -= 2500; fx('m+16 c+4'); return pick(['You took a {night train|slow coach} to Transylvania. Very touristy now.', 'You spent a week in a haunted {hotel|inn}. The breakfast screamed.', 'You went to the edge of the map. There was a gift shop.']); }),
   charity: () => act('charity', () => { S.gold -= 1000; fx('k+9 m+4'); return 'You gave 1,000 gold to the Home for Retired Familiars.'; }),
   move: () => act('move', () => { S.gold -= 1500; S.town = newTown(); S.st.moves = (S.st.moves || 0) + 1; S.c = clamp(S.c + 45); living('friend').forEach(p => p.r = clamp(p.r - 15)); fx('m-4'); return `You moved to ${S.town}, with new curtains and a new life story.`; }),

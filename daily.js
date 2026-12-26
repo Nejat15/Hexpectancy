@@ -6,7 +6,7 @@ const GOALS = [ // what to do, score, how it's written, and what earns each star
 ];
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;   // the player's own date
 function seeded(text) { let h = 1779033703; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19; return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
-function dayOf(key) { const r = seeded('hexpectancy ' + key), all = [...KINDS, 'human']; for (let i = 0; i < 5; i++) r(); return { key, sp: all[Math.floor(r() * all.length)], y0: STARTS[Math.floor(r() * STARTS.length)], g: Math.floor(r() * GOALS.length), n: NAMES.first[Math.floor(r() * NAMES.first.length)] }; }
+function dayOf(key) { const r = seeded('hexpectancy ' + key), all = [...(key < '2026-12-27' ? KINDS.slice(0, 12) : KINDS), 'human']; for (let i = 0; i < 5; i++) r(); return { key, sp: all[Math.floor(r() * all.length)], y0: STARTS[Math.floor(r() * STARTS.length)], g: Math.floor(r() * GOALS.length), n: NAMES.first[Math.floor(r() * NAMES.first.length)] }; }
 const dayTitle = key => { const [y, m, d] = key.split('-'); return `${+d} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]}`; };
 function startDaily(key) {
   const d = dayOf(key); if (S && !S.dead && !S.daily) META.park = S; else if (!S || !S.daily) META.park = null;

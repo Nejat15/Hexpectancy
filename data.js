@@ -397,5 +397,5 @@ const ACH = [
   ['hunter', 'Not today', 'Survive a hunter'], ['truth', 'I have something to tell you', 'Tell a human partner the truth, and keep them'], ['turn', 'For ever and ever', 'Turn a human partner'],
   ['heir', 'The next one', 'Carry on as your child'], ['gaol', 'Doing time', 'Go to the Under-Gaol'], ['escape', 'Undoing time', 'Escape the Under-Gaol'],
   ['heist', 'Hell of a job', 'Rob the Bank of Hell and get away'], ['family', 'Full house', 'Have four children in one life'], ['castle', 'Room to brood', 'Own your creature’s grandest home'],
-  ['all', 'One of each', 'Finish a life as all twelve creatures']
+  ['all', 'One of each', 'Finish a life as each of the first twelve creatures']
 ];

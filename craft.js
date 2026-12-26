@@ -33,7 +33,7 @@ const craftAct = {
   }),
   drink: id => act('pot' + id, () => { if (S.age < 18 && ADULT.includes(id)) return 'It says “Not until you’re eighteen” on the label, in your own handwriting.'; S.pot[id]--; if (!S.pot[id]) delete S.pot[id]; return recOf(id)[5](); })
 };
-ACH.push(['brew', 'It’s alive', 'Brew something that works'], ['book', 'The whole book', 'Discover all 16 recipes']);
+ACH.push(['brew', 'It’s alive', 'Brew something that works'], ['book', 'The whole book', 'Discover every recipe']);
 
 // ---- beasts: name, price of an egg or pup (0 = not sold), how long it lives, what it's good for, one line
 const PERK = { fetch: 'Finds ingredients', guard: 'Guards your cover', mount: 'Helps on expeditions', gold: 'Brings home gold', mood: 'Good company' };

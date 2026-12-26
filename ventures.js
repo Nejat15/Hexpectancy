@@ -58,7 +58,7 @@ function tripView(ev) {
 function tripChoose(ev, ci) { // returns what happened. Sets S.ev when there's more to come
   const d = destOf(ev.trip), home = how => {
     const free = RELICS.filter(r => r.d === d && !META.relics[r.id]); let t = `${how} ${ev.gold ? `You brought back ${gold(ev.gold)}` : 'You brought back sand, in everything'}`; S.gold += ev.gold;
-    if (chance(RELICP[ev.got])) { if (free.length) { const r = pick(free); META.relics[r.id] = 1; t += `, and a relic: ${r.n.toLowerCase()}.`; award('relic'); if (setDone(d)) { award('set'); t += ` That is all three from ${d.n.replace('The ', 'the ')}. ${d.perk[2]}.`; } if (RELICS.every(x => META.relics[x.id])) award('cabinet'); } else { S.gold += 4000; t += ', and a spare relic, which you sold for 4,000 gold.'; } } else t += '.';
+    if (chance(RELICP[ev.got])) { if (free.length) { const r = pick(free); META.relics[r.id] = 1; t += `, and a relic: ${r.n.toLowerCase()}.`; award('relic'); if (setDone(d)) { award('set'); if (DEST.filter(setDone).length >= 6) award('places'); t += ` That is all three from ${d.n.replace('The ', 'the ')}. ${d.perk[2]}.`; } if (RELICS.every(x => META.relics[x.id])) award('cabinet'); } else { S.gold += 4000; t += ', and a spare relic, which you sold for 4,000 gold.'; } } else t += '.';
     fx('m+' + (4 + ev.got * 4)); return t; };
   if (ev.camp) { if (ci === 1) return home('You went home while you were ahead.'); S.ev = { ...ev, camp: 0 }; return ''; }
   const w = d.rooms[ev.order[ev.step]][1][ci], won = chance(oddsOf(ev, w[1])), n = { ...ev, step: ev.step + 1 };
@@ -108,7 +108,7 @@ const familyAct = {
 };
 const outing = () => act('outing', () => { S.gold -= 1500; const L = living('spouse', 'partner', 'child', 'grandchild'); L.forEach(p => p.r = clamp(p.r + between(5, 10))); fx('m+14 c-3'); return pick(['You took the whole family to the seaside. Somebody was sick, somebody got lost, and everyone wants to go again.', 'You all went camping. It rained. You told the one about the hook, and nobody slept, least of all you.', 'You took them to see the house where you were born. They were polite about it.', 'You hired a boat. It sank, slowly, and it was the best part.']); });
 
-ACH.push(['relic', 'Souvenir', 'Bring home a relic'], ['set', 'Three of a kind', 'Find all three relics from one place'], ['cabinet', 'The whole cabinet', 'Find all 24 relics'], ['best', 'Five stars', 'Build a business up to five stars'], ['tycoon', 'Old money', 'Take 2,000,000 gold from your businesses in one life'], ['wed', 'Golden', 'Be married for 50 years'], ['grand', 'The next one but one', 'Become a grandparent']);
+ACH.push(['relic', 'Souvenir', 'Bring home a relic'], ['set', 'Three of a kind', 'Find all three relics from one place'], ['cabinet', 'The whole cabinet', 'Find every relic'], ['best', 'Five stars', 'Build a business up to five stars'], ['tycoon', 'Old money', 'Take 2,000,000 gold from your businesses in one life'], ['wed', 'Golden', 'Be married for 50 years'], ['grand', 'The next one but one', 'Become a grandparent']);
 CHAL.push(
   ['empire', 'Empire', 'Own three five-star businesses at once.', {}, () => S.biz.filter(b => b.lv === 5).length >= 3],
   ['explorer', 'Well travelled', 'Go on 25 expeditions in one life.', {}, () => (S.st.trips || 0) >= 25],
