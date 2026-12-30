@@ -48,6 +48,7 @@ function newLife(sp, o = {}) {
     const [a, b] = S.ppl;
     log(`Your name is ${S.n} ${S.ln}. Your parents are ${a.n} and ${b.n}, ${S.sp2 ? `${art(spName(sp))} and ${art(spName(S.sp2))}` : 'both ' + plural(sp)}, living quietly in ${S.town}.`);
     log(`The year is ${S.y0}. ${ERAS[era()][2]}`);
+    if (!o.daily && !o.chal && !META.intro && chance(.025)) crownOn(1);   // somebody has to be
   }
   return S;
 }
