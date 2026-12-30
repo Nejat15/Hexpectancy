@@ -18,7 +18,7 @@ const ask = q => { S.ev = q; };                         // a question that needs
 const FROM = k => a => S.age >= a && opened(k);
 
 // ---- what you have learned to do. Lessons, clubs and callings all feed these
-const SKILL = { voice: 'Singing', stage: 'Acting', play: 'Music', sport: 'Broomball', pen: 'Writing', fight: 'Duelling', fly: 'Flying', cook: 'Cooking', sneak: 'Sneaking' };
+const SKILL = { voice: 'Singing', stage: 'Acting', play: 'Music', sport: 'Football', pen: 'Writing', fight: 'Duelling', fly: 'Flying', cook: 'Cooking', sneak: 'Sneaking' };
 mod({ k: 'sk', init: () => ({}), ok: v => isO(v) && Object.entries(v).every(([k, n]) => SKILL[k] && inR(n, 0, 100)), heir: old => { for (const k in old.sk || {}) if (old.sk[k] >= 70 && chance(.5)) { S.sk[k] = 15; log(`You have ${old.n}’s gift for ${SKILL[k].toLowerCase()}. People keep saying so.`, 'good'); break; } } });
 const skill = k => S.sk[k] || 0, learn = (k, n) => { const was = skill(k); S.sk[k] = clamp(was + n); if (was < 100 && S.sk[k] === 100) award('master'); };
 for (const k in SKILL) FX[k] = v => learn(k, v);

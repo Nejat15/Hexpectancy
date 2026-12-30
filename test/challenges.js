@@ -24,8 +24,8 @@ function year1(id) {
   if (id === 'shelf' && S.age >= 18 && S.gold > 5000) { for (const r of REC) if (!(S.pot || {})[r[0]]) { r[2].forEach(k => give(k)); craftAct.brew([...r[2]]); break; } }
   if (id === 'wish' && S.age >= 120) { if (S.k < 70 || S.gold > 900) life.charity(); }
   const press = (m, t, arg) => { if (S.ev || S.dead || S.jail) return; const x = SC[m](arg).items.find(x => x.t && !x.off && (typeof t === 'function' ? t(x) : x.t.startsWith(t))); if (x) x.run(); };
-  if (id === 'star') { if (S.age > 6 && S.age < 18) press('clubs', 'Drama club'); else if (S.age >= 18) { press('callings', 'The stage'); if (S.cl.id) { press('calling', pick(['Audition', 'Do eight'])); press('calling', 'Practise'); } } }
-  if (id === 'moonw' && S.age >= 18) { if (!S.deg && !S.uni) press('uni', 'Stars'); life.read(); life.walk(); if (S.deg) press('callings', 'The Moon Office'); if (S.cl.id) { press('calling', pick(['Go round', 'Fly'])); press('calling', 'Practise'); } }
+  if (id === 'star') { if (S.age > 6 && S.age < 18) press('clubs', 'Drama club'); else if (S.age >= 18) { press('callings', 'Acting'); if (S.cl.id) { press('calling', pick(['Audition', 'Do eight'])); press('calling', 'Practise'); } } }
+  if (id === 'moonw' && S.age >= 18) { if (!S.deg && !S.uni) press('uni', 'Astronomy'); life.read(); life.walk(); if (S.deg) press('callings', '{The space'); if (S.cl.id) { press('calling', pick(['Go round', 'Fly'])); press('calling', 'Practise'); } }
   if (id === 'viner' && S.age >= 13) { press('vine', 'Tell it who'); press('vine', pick(['Show them your face', 'Say what', 'Be rude'])); press('vine', 'Ask for the tick'); }
   if (id === 'reign' && S.age >= 18) { if (S.cr.r !== 2) press('crown', 'Take the throne'); else press('crown', pick(['Open something', 'Hold a feast', 'Go and see', 'Wave'])); }
   if (id === 'unseen' && S.age >= 10) { press('routine', 'Carefully'); press('hidekit', x => !x.off && x.t !== 'Back'); if (S.age > 25 && gap() > 8) press('idents', S.gold > 9000 ? 'Buy' : 'Go away'); S.hd.ev.slice(0, 3).forEach((e, i) => { press('loose', 'Pay for it', i); press('loose', 'Explain it', i); }); life.low(); }

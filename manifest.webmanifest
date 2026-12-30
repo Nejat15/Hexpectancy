@@ -1,7 +1,7 @@
 {
   "name": "Hexpectancy",
   "short_name": "Hexpectancy",
-  "description": "A life sim where you are born, grow up and make poor decisions, as a monster.",
+  "description": "A life sim where you are born, grow up and make poor decisions, as a monster that nobody must find out about.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

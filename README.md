@@ -1,16 +1,18 @@
 # Hexpectancy
 
-A life sim where you are born, grow up and make poor decisions. You just happen to be a monster while you do it.
+A life sim where you are born, grow up and make poor decisions. You're also a monster, and nobody must find out.
 
-Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, gargoyle, siren, mummy, troll, skeleton, djinn or yeti, or half of two, or plain human, and live one year at a time. Go to school, find work, make friends, fall in love, commit the odd crime, and try to pass as human.
+Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, gargoyle, siren, mummy, troll, skeleton, djinn or yeti, or half of two, or plain human, and live one year at a time. It's Earth, in an ordinary country, and nobody there knows that your kind exist. Go to school, find work, make friends, fall in love, commit the odd crime, and don't get found out.
 
+- **Being born.** Creature, gender, name, country, city, year and looks are all rolled for you, and you can change any of them. There are 63 countries and about 550 cities, with local names and money.
+- **Staying hidden.** A slip leaves a loose end: a video, a witness, claw marks on a car. Enough of them, and somebody starts asking questions. Tidy up, put them off, live carefully, buy new papers when your age stops adding up, or fake your own death.
 - **Your own stat.** Every creature has one that drains each year: Blood for vampires, Fire for dragons, Freshness for zombies. Top it up with that creature's powers. Half-and-halfs have two.
 - **Cover.** This is how well you pass as human. When it runs low, a hunter may come.
 - **Close calls.** A handful of times in a life, something could really end you. Each way out leans on a stat, and shows how risky it is.
-- **The centuries.** Be born anywhere from 1400 to 2000 and live through what follows. Jobs, events and hunters change with the times.
+- **The centuries.** Most lives start between 1950 and now. You can also choose to be born as early as 1400, and live through what follows. Jobs, events and hunters change with the times.
 - **Lifespans.** A werewolf gets about 84 years, a mummy about 1,000.
 - **Families.** Have children and you can carry on as one of them when you die. Heirlooms, grudges and reputations are passed down, and the whole family is kept in a tree.
-- **Living towns.** Fourteen towns of seven kinds, drawn as maps you can walk around. Neighbours remember you, and the place changes with the centuries. You can end up mayor, or the reason nobody goes out after dark.
+- **Living towns.** Cities of seven kinds, drawn as maps you can walk around. Neighbours remember you, and the place changes with the centuries. You can end up mayor, or the reason nobody goes out after dark.
 - **The Night Council.** Sixteen clans, one table. Vote on the law, make allies, and take the High Seat.
 - **The Under-Gaol.** Get caught and you serve your time: a cellmate, a warder, a name to make, and five ways out.
 - **What comes next.** After a life ends you can carry on in one of three departments, find the people you lost, look in on the family, and come back as your child, a ghost or somebody new.
@@ -22,14 +24,14 @@ Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, ga
 - **Businesses.** Open a bar, a theatre or a bank, build it up to five stars, and pass it on.
 - **Clans and rivals.** Rise through a clan until you run it. Fall out with a rival for life, or make it up.
 - **School and work.** Subjects, exams, cliques, a head teacher, eight degrees, interviews, bosses, part-time jobs and a pension.
-- **Callings.** Twelve lives that aren't quite jobs, from the stage to the Moon Office to the Family Below. They lead to fame, and followers on the Grapevine.
+- **Callings.** Twelve lives that aren't quite jobs, from acting and football to the space agency and organised crime. They lead to fame, and followers on the Grapevine.
 - **Mind and body.** Lessons in nine skills, a library, a garden, habits, healers, the salon, holidays and nights out.
 - **Money and things.** A bank, loans, the Exchange of Omens, card tables, a will, mortgages, houses to let, rides, boats, jewels and a goblin auction.
 - **Crime and the law.** Twelve ways to go wrong, a Tribunal to face, and lawsuits of your own to bring.
-- **The crown.** Be born to it, marry it or take it, and try to keep it.
+- **The crown.** Every kind has a hidden court. Be born to it, marry it or take it, and try to keep it.
 - **Empires.** Run a menagerie, or start a following on a box in the market.
-- **Fate.** Move to another land, shape your own birth, or turn back the clock.
-- **Challenges.** Forty goals, from never leaving town to living from 1400 to 2030.
+- **Fate.** Move to another country, shape your own birth, or turn back the clock.
+- **Challenges.** Forty-one goals, from never leaving town to living from 1400 to 2030.
 - **Mini-games.** Fight, sneak, crack a safe, cross a bog, repeat a spell, play a hand or drive a race yourself, or leave it to luck.
 
 The first life opens up one thing at a time, so nobody has to learn it all at once.
@@ -62,6 +64,7 @@ npm start        # optional, tries your changes at http://localhost:8000
 |---|---|
 | `data.js` | The writing and numbers: creatures, events, powers, jobs, homes, items, names |
 | `eras.js` | The centuries: headlines, hunters, and the events and jobs that belong to one age |
+| `countries.js` | Countries, cities, names and money, one country to a line |
 | `more.js` | Zombies, gargoyles, sirens and mummies, laid out as in `data.js` |
 | `saga.js` | Clans, rivals, families, heirlooms and challenges |
 | `ventures.js` | Expeditions, relics, businesses and family life |
@@ -78,7 +81,8 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `callings.js` | Callings, fame and the Grapevine |
 | `body.js`, `things.js`, `money.js` | Mind and body, things and houses, the bank and the tables |
 | `social.js`, `crown.js` | People, and thrones |
-| `empire.js`, `fate.js` | The menagerie, a following, other lands and the clock |
+| `empire.js`, `fate.js` | The menagerie, a following, moving abroad and the clock |
+| `hidden.js` | Staying hidden: loose ends, people who ask, papers. `S.hd.w` is how much proof a family has let out into the world. It's shown but has no effect yet |
 | `first.js` | What opens when in a player's first life |
 | `engine.js` | The rules, without any drawing |
 | `art.js` | The portraits and scenes, drawn as SVG |

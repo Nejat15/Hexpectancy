@@ -15,7 +15,7 @@ const FIRST = [
   ['job', 18, 'work', 'Grown up', 'School is over. Find a job under Work, or apply to university first.'],
   ['bank', 19, 'life', 'The Bank of Hell', 'Money under the bed melts away, and gets stolen. Put some in the bank. It’s under Life, then Money.'],
   ['homes', 20, 'life', 'A place of your own', 'Homes are under Life, then Money. A good one makes every year happier.'],
-  ['calling', 21, 'work', 'Callings', 'The stage, the Moon, the Nightwatch and more. They’re under Work, and they ask for skills.'],
+  ['calling', 21, 'work', 'Callings', 'Acting, football, the space agency and more. They’re under Work, and they ask for skills.'],
   ['clan', 22, 'people', 'Clans', 'Your kind has a clan, and it has noticed you. Look under People, then Your name.'],
   ['things', 23, 'life', 'Things', 'Brooms, boats, jewels and a goblin auction. Look under Life, then Money.'],
   ['trips', 24, 'life', 'Expeditions', 'Go somewhere dangerous for money and relics. Look under Life, then Out. Relics are kept for good.'],
