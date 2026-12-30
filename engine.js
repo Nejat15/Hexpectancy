@@ -117,7 +117,7 @@ function finish() { // called once per death
 function heirs() { if (S.daily) return []; const L = r => S.ppl.filter(p => p.role === r && p.alive && SP[p.sp]), c = L('child'); return c.length ? c : L('grandchild'); }   // children first
 function playHeir(id) {
   const old = S, k = old.ppl.find(p => p.id === id), kids = heirs();
-  const share = Math.round(old.gold / Math.max(1, kids.length));
+  const share = Math.round(willShare(old, id, kids));
   newLife(k.sp, { heir: 1, sp2: k.sp2, y0: old.y0 + old.age + (old.af ? old.af.y : 0) - k.a, chal: old.chal && chal(old.chal) && !Object.keys(chal(old.chal)[3]).length ? old.chal : null, line: old.line, n: k.n, ln: old.ln, town: old.town, gen: old.gen + 1 });
   S.age = k.a; S.gold = share; S.look = k.id * 7919 + old.look; S.home = k.a >= 18 && k.sp === old.sp ? old.home : -1;
   const grand = k.role === 'grandchild' ? 'grand' : '', role = grand + (old.pr === 'he' ? 'father' : old.pr === 'she' ? 'mother' : 'parent');
@@ -128,7 +128,7 @@ function playHeir(id) {
   for (const t in k.tw || {}) if (['w', 'h', 's', 'l'].includes(t)) S[t] = clamp(S[t] + k.tw[t]);
   S.tw = old.tw || {}; S.bag = old.bag || {}; S.pot = old.pot || {};
   S.biz = (old.biz || []).map(b => ({ ...b, rep: clamp(b.rep - 8) }));
-  log(`You are ${S.n} ${S.ln}, ${grand ? 'grandchild' : 'child'} of ${old.n}. You inherited ${gold(share)}${S.home >= 0 ? `, the ${SP[S.sp].homes[S.home].toLowerCase()}` : ''} and a lot of unanswered post.`);
+  log(`You are ${S.n} ${S.ln}, ${grand ? 'grandchild' : 'child'} of ${old.n}. ${old.bk && old.bk.will === 'good' ? `${old.n} left nearly everything to a home for tired donkeys. The town is very proud. ` : old.bk && old.bk.will === 'mine' ? `${old.n} took it all along. There was a very heavy box. ` : ''}You inherited ${gold(share)}${S.home >= 0 ? `, the ${SP[S.sp].homes[S.home].toLowerCase()}` : ''} and a lot of unanswered post.`);
   inherit(old); if (old.af && old.af.gift) { const g = old.af.gift * 5000; S.gold += g; S.m = clamp(S.m + 8); log(`You found a tin behind a loose board, with ${gold(g)} in it, and a note. The note says “I knew that you’d look here”.`, 'good'); } award('heir'); if (S.gen >= 4) award('line'); checkChal();
 }
 
@@ -338,7 +338,8 @@ return caught(tx(n), Math.max(1, between(Math.ceil(yrs / 2), yrs)));
   });
 }
 
-const buyHome = i => act('', () => { const sell = S.home >= 0 ? HOMECOST[S.home] * .8 : 0; S.gold += sell - HOMECOST[i]; S.home = i; fx('m+12'); if (i === 3) award('castle'); return `You moved into your new home: ${SP[S.sp].homes[i].toLowerCase()}.`; });
+const homeWorth = () => S.home >= 0 ? Math.max(0, HOMECOST[S.home] * (.8 + S.th.hq * .04) - S.th.mort) : 0;
+const buyHome = i => act('', () => { S.gold += homeWorth() - HOMECOST[i]; S.home = i; S.th.mort = 0; S.th.hq = 0; fx('m+12'); if (i === 3) award('castle'); return `You moved into your new home: ${SP[S.sp].homes[i].toLowerCase()}.`; });
 const buyItem = id => act('', () => { const it = ITEMS.find(x => x[0] === id); S.gold -= it[2]; S.items.push(id); fx(it[4]); return `You bought: ${it[1].toLowerCase()}.`; });
 
 // ---- people. Romance only between adults

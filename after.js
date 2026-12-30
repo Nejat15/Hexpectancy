@@ -7,7 +7,7 @@ const AFTER = {
 };
 const placed = k => k >= 35 ? 'up' : k <= -30 ? 'down' : 'mid', going = () => !!S && (!S.dead || !!S.af && !S.af.gone), nowAge = () => S.age + (S.af ? S.af.y : 0);
 function beyond() { // straight after a life ends
-  const at = placed(S.k); S.af = { y: 0, at, fav: 10, pc: 45, tk: between(70, 140), called: 0, met: [], gift: 0, moved: 0, gone: 0 }; S.used = {}; S.fresh = []; S.ev = null; S.jail = 0; S.pen = null; award('beyond');
+  const at = placed(S.k); S.af = { y: 0, at, fav: 10, pc: 45, tk: between(70, 140), called: 0, met: [], gift: 0, moved: 0, gone: 0 }; if (S.bk.will === 'mine') { const n = Math.min(60, Math.round(Math.max(0, S.gold + S.bk.dep) / 12000)); S.af.fav += n; if (n) log('You brought it with you, in a very heavy box. They have changed it into favour, at a shocking rate.'); } S.used = {}; S.fresh = []; S.ev = null; S.jail = 0; S.pen = null; award('beyond');
   log({ up: 'You went up. There was a man at the gate with a long list, and he smiled before he had got to your name.', mid: 'You are in a waiting room. You have been given a ticket. It is not a low number.', down: 'You went down. There were a lot of stairs, and someone had written on them.' }[at]);
   const H = here(); if (H.length) log(`${H[0].n} was waiting for you${H[0].role === 'pet' ? ', and had been sitting by the door since they came' : H[0].role === 'rival' ? ', with a remark' : ', in a good coat'}.`, 'good');
 }
