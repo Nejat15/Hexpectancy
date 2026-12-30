@@ -17,12 +17,20 @@ Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, ga
 - **Magic and beasts.** Discover 24 recipes, and raise, train and breed 20 kinds of beast.
 - **Changing sides.** A creature can become human, and a human can become a creature.
 - **Today's life.** The same creature, year and goal for everybody, once a day, with a result to share.
-- **Family life.** Marry, raise children, teach them what you know, and spoil the grandchildren.
+- **Family life.** A matchmaker, weddings, mothers-in-law, adoption, best friends, old flames and funerals. Raise children, teach them what you know, and spoil the grandchildren.
 - **Expeditions.** Go deeper or go home. Twelve places and 36 relics, and the relics you find are kept for good.
 - **Businesses.** Open a bar, a theatre or a bank, build it up to five stars, and pass it on.
 - **Clans and rivals.** Rise through a clan until you run it. Fall out with a rival for life, or make it up.
-- **Challenges.** Thirty-four goals, from never leaving town to living from 1400 to 2030.
-- **Mini-games.** Fight, escape or crack the safe yourself, or leave it to luck.
+- **School and work.** Subjects, exams, cliques, a head teacher, eight degrees, interviews, bosses, part-time jobs and a pension.
+- **Callings.** Twelve lives that aren't quite jobs, from the stage to the Moon Office to the Family Below. They lead to fame, and followers on the Grapevine.
+- **Mind and body.** Lessons in nine skills, a library, a garden, habits, healers, the salon, holidays and nights out.
+- **Money and things.** A bank, loans, the Exchange of Omens, card tables, a will, mortgages, houses to let, rides, boats, jewels and a goblin auction.
+- **Crime and the law.** Twelve ways to go wrong, a Tribunal to face, and lawsuits of your own to bring.
+- **The crown.** Be born to it, marry it or take it, and try to keep it.
+- **Empires.** Run a menagerie, or start a following on a box in the market.
+- **Fate.** Move to another land, shape your own birth, or turn back the clock.
+- **Challenges.** Forty goals, from never leaving town to living from 1400 to 2030.
+- **Mini-games.** Fight, sneak, crack a safe, cross a bog, repeat a spell, play a hand or drive a race yourself, or leave it to luck.
 
 The first life opens up one thing at a time, so nobody has to learn it all at once.
 
@@ -63,14 +71,20 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `craft.js` | Ingredients, recipes and beasts |
 | `daily.js` | Today's life |
 | `trove.js` | More places, recipes, beasts, businesses, jobs, laws and challenges |
-| `events.js`, `events2.js` | The big packs of events, one to a line |
+| `events.js`, `events2.js`, `events3.js` | The big packs of events, one to a line |
 | `peril.js`, `gaol.js`, `after.js` | Close calls, prison, and what comes after a life |
+| `frame.js` | What every bigger system hangs on: menus as data, skills, and questions that wait for an answer |
+| `school.js`, `work.js`, `law.js` | School and university, jobs, crime and lawsuits |
+| `callings.js` | Callings, fame and the Grapevine |
+| `body.js`, `things.js`, `money.js` | Mind and body, things and houses, the bank and the tables |
+| `social.js`, `crown.js` | People, and thrones |
+| `empire.js`, `fate.js` | The menagerie, a following, other lands and the clock |
 | `first.js` | What opens when in a player's first life |
 | `engine.js` | The rules, without any drawing |
 | `art.js` | The portraits and scenes, drawn as SVG |
 | `places.js` | Pictures of expeditions, relics, towns and beasts |
 | `sound.js` | A tune for each creature, written as notes and played by small synths |
-| `games.js` | The fight, the escape and the safe |
+| `games.js` | The mini-games |
 | `ui.js` | Screens, saving, installing and save codes |
 | `tools/sw.src.js` | Keeps the game on the device for playing offline, and swaps in new versions |
 | `test/lives.js` | Simulated lives, for checking events and balance |
@@ -81,11 +95,15 @@ npm start        # optional, tries your changes at http://localhost:8000
 
 ### Adding an event
 
-The quickest way is a new line in `events2.js`; the layout is explained at the top of `events.js`. Older events are in the list called `EV` in `data.js`, where each one has a creature (or `'*'` for everyone), the youngest and oldest age it can happen, the text, and the choices. Every choice has one or more outcomes: how likely it is, what happens, and what it changes. The short codes for changes are explained at the top of the file.
+The quickest way is a new line in `events3.js`; the layout is explained at the top of `events.js`. Older events are in the list called `EV` in `data.js`, where each one has a creature (or `'*'` for everyone), the youngest and oldest age it can happen, the text, and the choices. Every choice has one or more outcomes: how likely it is, what happens, and what it changes. The short codes for changes are explained at the top of the file.
 
 A choice can also come back years later: give its outcome a mark such as `flag:glow`, then end the later event with `{ if: 'glow' }`.
 
 To keep an event to certain years, end it with `{ from: 1900, to: 1950 }`. `{ kid: [3, 9] }` needs a child of that age, and `{love}`, `{child}`, `{friend}` and `{rival}` stand for the people in this life. In any text, `{bus|cart}` gives the first word from 1900 on and the second before that.
+
+### Adding a system
+
+Make a file with a `mod({ k, init, ok, year, heir })`: where it lives in the save, a fresh one, a check that a saved one is sound, what happens each year, and what an heir gets. Its menus go in `SC` as lists of lines, so the page can draw them and the tests can press every button in them.
 
 ## Made with
 
