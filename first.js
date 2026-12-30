@@ -6,6 +6,7 @@ const FIRST = [
   ['life', 5, 'life', 'Life', 'Things to do between birthdays. Most work once a year, and none of them use up time.'],
   ['work', 6, 'work', 'School', 'Study hard for better jobs later, or join a club and make a friend.'],
   ['power', 7, 'power', 'What you are', 'You have a bar of your own, and it drains every year. Top it up in here when it gets low.'],
+  ['mind', 9, 'life', 'Mind and body', 'Take a lesson every year. Skills last for life, and the best work asks for them. It’s under Life.'],
   ['town', 10, 'town', 'Your town', 'Tap a place on the map to go there. The neighbours remember what you do.'],
   ['cover', 13, '', 'Cover', 'This bar is how well you pass for ordinary. When it’s low, somebody may come for you. Lie low, or move town.'],
   ['beasts', 14, 'life', 'Beasts', 'You’re old enough to raise one. Look under Life, then Magic.'],

@@ -28,3 +28,8 @@ const later = q => { if (S.que.length < 4) S.que.push(q); }, goodQ = q => isO(q)
 mod({ k: 'que', init: () => [], ok: v => Array.isArray(v) && v.length < 5 && v.every(goodQ) });
 const qView = ev => { const Q = QEV[ev.q]; return { t: tx(Q.t(ev)), c: Q.c(ev).map(c => c[0]), sub: Q.c(ev).map(c => c[1]), q: 1 }; };
 const qChoose = (ev, i) => { const Q = QEV[ev.q], c = Q.c(ev); log(Q.t(ev)); const t = c[Math.min(i, c.length - 1)][2](); if (t) log(t); return t ? tx(t) : ''; };
+
+// ---- somebody new, for the matchmaker and for nights out
+const TRAITS = ['collects doorknobs', 'has read everything, once', 'is allergic to Tuesdays', 'was raised by geese', 'owns a boat, or says so', 'can whistle in two directions', 'laughs before the joke', 'has never lost at dominoes, and will tell you', 'cries at weddings, and at furniture', 'has an excellent aunt', 'keeps bees, somewhere on them', 'is on speaking terms with the sea'];
+const card = kind => { const sp = kind === 'human' ? 'human' : kind === 'own' ? S.sp : chance(.35) ? 'human' : pick(KINDS), x = body() / spanS(), a = Math.max(18, Math.min(Math.round(spanOf(sp) * .7), Math.round(spanOf(sp) * x) + between(-3, 5))); return { n: pick(sp === 'human' ? NAMES.human : NAMES.first), sp, a, r: between(40, 62), t: rnd(TRAITS.length), rich: kind === 'rich' ? between(20, 90) * 1000 : 0, roy: kind === 'royal' ? 1 : 0 }; };
+const suitor = c => { c = c || card('any'); const p = person('partner', c.sp, c.a, Math.min(100, c.r + Math.round(S.l / 10))); p.n = c.n; if (c.rich) p.rich = c.rich; if (c.roy) p.roy = 1; return p; };
