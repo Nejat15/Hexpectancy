@@ -1,5 +1,5 @@
 // Shows that every challenge can really be won, by playing each one carefully until it is
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const lost = new Function(src + `
 const lost = [];
 const gain = (f, tok) => { const t = f.split(' ').find(x => x.startsWith(tok + '+') || x.startsWith(tok + '-')); return t ? +t.slice(tok.length) : 0; };
@@ -27,13 +27,14 @@ function year1(id) {
   if (id === 'star') { if (S.age > 6 && S.age < 18) press('clubs', 'Drama club'); else if (S.age >= 18) { press('callings', 'The stage'); if (S.cl.id) { press('calling', pick(['Audition', 'Do eight'])); press('calling', 'Practise'); } } }
   if (id === 'moonw' && S.age >= 18) { if (!S.deg && !S.uni) press('uni', 'Stars'); life.read(); life.walk(); if (S.deg) press('callings', 'The Moon Office'); if (S.cl.id) { press('calling', pick(['Go round', 'Fly'])); press('calling', 'Practise'); } }
   if (id === 'viner' && S.age >= 13) { press('vine', 'Tell it who'); press('vine', pick(['Show them your face', 'Say what', 'Be rude'])); press('vine', 'Ask for a gold seal'); }
+  if (id === 'fullhouse' && S.age >= 25) { press('adopt', 'Ask to meet'); if (S.so.kids.length) press('adopt', () => true); if (S.home < 0 && S.gold > HOMECOST[0] * 1.2) buyHome(0); }
   if (id === 'debtfree' && S.age >= 18 && !S.flags.bust) { press('bank', 'Take all'); press('bank', 'Borrow a lot'); for (let i = 0; i < 6; i++) press('cards', x => x.t.startsWith('Twenty-one') && !/00,000/.test(x.t)); S.th.own.length = 0; if (S.gold > 0) press('omen', 'Buy as much', 'beans'); delete S.bk.inv.beans; }
   if (S.dead || !S.chal) return;
   if (id === 'bank' && S.age >= 25) crime(3, true); if (id === 'three' && S.age >= 25) { crime(3, false); if (S.ev && S.ev.q) choose(qView(S.ev).c.length - 1); }
 }
 for (const c of CHAL) { let won = 0, tries = 0; while (!won && tries++ < 400) {
   const need = c[3], keys = KINDS, a = need.sp || (need.y0 ? pick(['dragon', 'gargoyle', 'mummy']) : pick(keys)); newLife(a, { y0: need.y0 || pick(STARTS), sp2: need.half ? pick(keys.filter(k => k !== a)) : '', chal: c[0] });
-  for (let g = 0; g < 6 && S.chal; g++) { let n = 0; while (!S.dead && S.chal && n++ < 1200) { year1(c[0]); if (S.dead || !S.chal) break; ageUp(); if (S.ev) { let i = 0; const v = eventView(); if (S.ev.peril) i = perilOf(S.ev.peril).c.map((c, j) => [j, perilP(c)]).sort((x, y) => y[1] - x[1])[0][0]; else if (!S.ev.hunter) { const e = EV[EVID[S.ev.i]]; i = e[4].map((x, j) => [j, x[1].some(o => /moved|k-|jail/.test(o[2])) ? 1 : 0]).sort((x, y) => x[1] - y[1])[0][0]; } choose(i, S.ev.hunter ? true : undefined); } } if (S.dead) { finish(); if (S.chal && heirs().length) playHeir(heirs()[0].id); else break; } }
+  for (let g = 0; g < 6 && S.chal; g++) { let n = 0; while (!S.dead && S.chal && n++ < 1200) { year1(c[0]); while (S.ev && S.ev.q && !S.dead) choose(0); if (S.dead || !S.chal) break; ageUp(); if (S.ev) { let i = 0; const v = eventView(); if (S.ev.peril) i = perilOf(S.ev.peril).c.map((c, j) => [j, perilP(c)]).sort((x, y) => y[1] - x[1])[0][0]; else if (S.ev.q) i = 0; else if (!S.ev.hunter) { const e = EV[EVID[S.ev.i]]; i = e[4].map((x, j) => [j, x[1].some(o => /moved|k-|jail/.test(o[2])) ? 1 : 0]).sort((x, y) => x[1] - y[1])[0][0]; } choose(i, S.ev.hunter ? true : undefined); } } if (S.dead) { finish(); if (S.chal && heirs().length) playHeir(heirs()[0].id); else break; } }
   won = META.chal[c[0]]; } if (won) console.log('won   ' + c[1].padEnd(24) + ' on try ' + tries); else lost.push(c[1]); }
 return lost;`)();
 if (lost.length) { console.error('Never won:', lost); process.exit(1); }

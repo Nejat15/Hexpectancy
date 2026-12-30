@@ -23,8 +23,10 @@ function log(t, c) {
 }
 function rolled(outs) { let t = 0; outs.forEach(o => t += o[0]); let r = Math.random() * t; for (const o of outs) if ((r -= o[0]) < 0) return o; return outs[0]; }
 
+// the lists of names go hers, his, hers, his, and end with some that are anybody's
+const nameFor = (role, sp) => { const L = sp === 'human' ? NAMES.human : NAMES.first, w = /mother|inlaw/.test(role) ? 0 : /father/.test(role) ? 1 : -1; return pick(w < 0 ? L : L.filter((_, i) => i % 2 === w || i > 35)); };
 function person(role, sp, age, r) {
-  return { id: S.nid++, n: pick(sp === 'human' ? NAMES.human : NAMES.first), ln: pick(NAMES.last[sp].split(' ')), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
+  return { id: S.nid++, n: nameFor(role, sp), ln: pick(NAMES.last[sp].split(' ')), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
 }
 const living = (...roles) => S.ppl.filter(p => p.alive && roles.includes(p.role));
 const partner = () => living('partner', 'spouse')[0];
@@ -179,9 +181,9 @@ function ageUp(quiet) {
     const x = p.a / (p.role === 'pet' ? petSpan(p) : spanP(p));
     if (p.role === 'pet' && x > .9 && [p.kind, p.kind2].includes('phoenix')) { p.a = 0; p.r = clamp(p.r + 10); log(`${p.n} caught fire, politely, and climbed out of the ashes as a chick. It wants feeding.`, 'good'); continue; }
     if (x > .8 && chance(Math.pow((x - .8) / .4, 2) * .5 + .01)) {
-      p.alive = false; const close = p.r > 40 && !/ex|friend/.test(p.role);
+      p.alive = false; const close = p.r > 40 && !/ex|friend|estranged/.test(p.role) || !!p.best;
       if (p.role === 'rival') { log(`Your rival ${p.n} has died, aged ${p.a}. You had a speech ready. You find that you do not want to give it.`, 'bad'); S.m = clamp(S.m - 14); award('outlive'); continue; }
-      log(`Your ${p.role} ${p.n} died, aged ${p.a}.`, 'bad'); S.m = clamp(S.m - (close ? 16 : 6));
+      log(`Your ${roleName(p)} ${p.n} died, aged ${p.a}.`, 'bad'); if (!quiet && !S.jail && !S.que.length && S.age >= 5 && (p.best || close && /spouse|partner|child|mother|father|parent|sibling/.test(p.role) && chance(.6))) later({ q: 'funeral', n: p.n, role: roleName(p) }); S.m = clamp(S.m - (close ? 16 : 6));
       if (/mother|father|parent/.test(p.role) && S.age >= 18 && chance(.6)) { const g = between(5, 60) * 200; S.gold += g; log(`${p.n} left you ${gold(g)}.`); }
       continue;
     }
@@ -256,7 +258,7 @@ function drawEvent() {
   let kid2 = null; const f = fr.length ? pick(fr) : null, kid = mark && mark.kid ? pick(kids(EV[EVID[i]])) : null;
   return { i, f: f && f.id, fn: f && f.n, rn: riv ? riv.n : '', ln: love ? love.n : '', kid: kid && kid.id, kn: kid ? kid.n : '', nb: mark && mark.nb, pet: mark && mark.pet && (kid2 = pick(pets())).id, pn: kid2 && kid2.n, ka: kid ? kid.a : '' };
 }
-const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace(/\{rival\}/g, ev.rn || 'your rival').replace(/\{love\}/g, ev.ln || 'your love').replace(/\{child\}/g, ev.kn || 'your child').replace(/\{age\}/g, ev.ka).replace(/\{pet\}/g, ev.pn || 'your pet').replace(/\{(baker|vicar|widow|landlord|constable)\}/g, (m, k) => nbOf(k === 'vicar' ? 'priest' : k).n).replace(/\{town\}/g, S.town));
+const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace(/\{rival\}/g, ev.rn || 'your rival').replace(/\{love\}/g, ev.ln || 'your love').replace(/\{child\}/g, ev.kn || 'your child').replace(/\{age\}/g, ev.ka).replace(/\{pet\}/g, ev.pn || 'your pet').replace(/\{(baker|vicar|widow|landlord|constable)\}/g, (m, k) => nbOf(k === 'vicar' ? 'priest' : k).n).replace(/\{inlaw\}/g, (living('inlaw')[0] || { n: 'your mother-in-law' }).n).replace(/\{best\}/g, (S.ppl.find(p => p.alive && p.best) || { n: 'your best friend' }).n).replace(/\{ex\}/g, (living('ex')[0] || { n: 'your ex' }).n).replace(/\{small\}/g, (S.ppl.find(p => p.alive && p.ad) || { n: 'your youngest' }).n).replace(/\{town\}/g, S.town));
 const fillIn = t => fill(t, { rn: (rival() || {}).n });
 function eventView() {
   const ev = S.ev;
@@ -343,10 +345,11 @@ const buyHome = i => act('', () => { S.gold += homeWorth() - HOMECOST[i]; S.home
 const buyItem = id => act('', () => { const it = ITEMS.find(x => x[0] === id); S.gold -= it[2]; S.items.push(id); fx(it[4]); return `You bought: ${it[1].toLowerCase()}.`; });
 
 // ---- people. Romance only between adults
+const suitAge = (sp, x) => Math.max(18, Math.min(S.age, 32) - between(0, 5), Math.min(Math.round(spanOf(sp) * .7), Math.round(spanOf(sp) * x) + between(-3, 5)));   // near enough to you, whatever you both are
 const findLove = () => act('love', () => {
   if (chance(.2)) { fx('m-4'); return 'You went on six bad dates. One was with a coat stand.'; }
   const sp = chance(.5) ? 'human' : chance(.4) ? S.sp : pick(KINDS);
-  const x = body() / spanS(), a = Math.max(18, Math.min(Math.round(spanOf(sp) * .7), Math.round(spanOf(sp) * x) + between(-3, 5)));
+  const x = body() / spanS(), a = suitAge(sp, x);
   const p = person('partner', sp, a, between(45, 65) + Math.round(S.l / 10)); S.ppl.push(p); fx('m+12');
   return `You started seeing ${p.n}, ${art(spName(sp))} aged ${a}.${sp === 'human' && !isHuman() ? ' They don’t know what you are.' : ''}`;
 });
@@ -373,20 +376,21 @@ const rel = (id, what) => {
         if (p.r > 65 && chance(.7)) { p.sp = S.sp; p.knows = true; add(12); award('turn'); fx('m+14'); return `${N} asked to become ${art(SP[S.sp].n)}, and you said yes. They are taking to it alarmingly well.`; }
         add(-10); return `You offered to make ${N} ${art(SP[S.sp].n)}. They would like to stay as they are.`;
       }
-      case 'propose': if (p.r > 60 && chance(.85)) { p.role = 'spouse'; add(12); fx('m+20'); return `You married ${N} at midnight. Half the guests were visible.`; } add(-14); fx('m-12'); return `You proposed to ${N}. They said they needed to think, and then ran.`;
-      case 'split': p.role = 'ex'; p.r = 20; fx('m-8'); return `You and ${N} parted ways.`;
+      case 'propose': if (p.r > 60 && chance(.85)) { p.role = 'spouse'; add(12); fx('m+20'); ask({ q: 'wed', id: p.id }); return `You asked ${N}, on the old bridge. ${N} said yes before you had finished, and then the bridge did.`; } add(-14); fx('m-12'); return `You proposed to ${N}. They said they needed to think, and then ran.`;
+      case 'split': { const wed = p.role === 'spouse'; p.role = 'ex'; p.r = 20; fx('m-8'); if (wed) settle(p); } return `You and ${N} parted ways.`;
       case 'baby': {
-        if (!chance(.7)) return `You and ${N} hoped for a child this year. Not this time.`;
+        const charm = S.flags.charm; if (charm) delete S.flags.charm; else if (!chance(.7)) return `You and ${N} hoped for a child this year. Not this time.`;
         const mine = pick([S.sp, S.sp2 || S.sp]), theirs = p.sp === 'human' ? (chance(.15) ? 'human' : mine) : p.sp2 ? pick([p.sp, p.sp2]) : p.sp, mix = mine !== theirs && mine !== 'human' && theirs !== 'human' && chance(.5), one = chance(.6) ? mine : theirs;
-        const c = person('child', mix ? mine : one, 0, 80); c.ln = S.ln; if (mix) c.sp2 = theirs; S.ppl.push(c); fx('m+16');
+        const c = person('child', mix ? mine : one, 0, 80); c.ln = S.ln; if (mix) c.sp2 = theirs; S.ppl.push(c); fx('m+16'); if (charm && chance(.3)) { const d = person('child', c.sp, 0, 80); d.ln = S.ln; if (c.sp2) d.sp2 = c.sp2; S.ppl.push(d); return `You and ${N} welcomed two children, ${c.n} and ${d.n}. The tin bird on the bed-head looks very pleased with itself.`; }
         if (S.ppl.filter(q => q.role === 'child').length >= 4) award('family');
         return `You and ${N} welcomed a child: ${c.n}, ${mix ? kindOf(c) : art(spName(c.sp))}.`;
       }
+      default: return socAct[what](p);
     }
   });
 };
 function relActions(p) {
-  if (!p.alive || p.role === 'ex') return [];
+  if (!p.alive || /^(ex|estranged)$/.test(p.role)) return [];
   if (p.role === 'rival') return S.age < 9 ? [] : [['peace', 'Make an effort'], ['tease', 'Be cutting'], ['trip', 'Ruin their evening'], ...(S.age >= 18 ? [['duel', 'Duel at dawn']] : [])];
   const A = [['time', 'Spend time together']]; const adult = S.age >= 18 && p.a >= 18;
   if (p.role === 'pet') { A.push(['train', 'Train']); if (grown(p) && S.age >= 8) A.push(['show', 'Enter in a show']); const q = pets().find(q => q !== p && grown(q) && q.r >= 50); if (q && grown(p) && p.r >= 50 && pets().length < 6) A.push(['breed', `Introduce to ${q.n}`]); return A; }
