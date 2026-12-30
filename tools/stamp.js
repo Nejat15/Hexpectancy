@@ -4,7 +4,7 @@
 const fs = require('fs'), crypto = require('crypto'), root = __dirname + '/../', hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 8);
 const read = f => fs.readFileSync(root + f, 'utf8'), before = read('index.html'), files = [];
 let html = before;
-for (const f of ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'events3.js', 'engine.js', 'first.js', 'art.js', 'places.js', 'sound.js', 'games.js', 'ui.js', 'icon.png', 'manifest.webmanifest']) {
+for (const f of ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'events3.js', 'engine.js', 'first.js', 'art.js', 'places.js', 'sound.js', 'games.js', 'ui.js', 'icon.png', 'manifest.webmanifest']) {
   const v = hash(fs.readFileSync(root + f)), old = new RegExp('"' + f.replace('.', '\\.') + '(\\?v=\\w+)?"', 'g');
   if (!old.test(html)) throw new Error(f + ' is not used in index.html');
   html = html.replace(old, `"${f}?v=${v}"`); files.push(`${f}?v=${v}`);
@@ -12,7 +12,7 @@ for (const f of ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin
 files.push(...fs.readdirSync(root + 'fonts').sort().map(f => 'fonts/' + f), 'icon512.png', 'icon-mask.png');
 const src = read('tools/sw.src.js'), tag = /(<meta name="version" content=")\w*(">)/;
 if (!tag.test(html)) throw new Error('index.html has no version tag');
-const v = hash(html.replace(tag, '$1$2') + src + files.slice(37).map(f => hash(fs.readFileSync(root + f))));
+const v = hash(html.replace(tag, '$1$2') + src + files.slice(38).map(f => hash(fs.readFileSync(root + f))));
 html = html.replace(tag, `$1${v}$2`);
 const sw = src.replace('__V__', v).replace('__FILES__', JSON.stringify(files));
 if (process.argv.includes('--check')) {
