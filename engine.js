@@ -35,6 +35,7 @@ function newLife(sp, o = {}) {
     age: 0, h: between(70, 100), m: between(60, 95), w: between(20, 90), l: between(20, 90), s: between(65, 90), c: between(75, 95), k: 0, gold: 0,
     ppl: [], log: [], used: {}, seen: {}, flags: {}, items: [], job: null, deg: 0, uni: 0, grade: between(45, 75), home: -1, jail: 0, ail: null, ev: null, dead: null, fresh: [], nid: 1, look: rnd(1e6), gen: o.gen || 1
   };
+  modInit();
   for (const d of DEST) if (setDone(d)) { const [k, v] = d.perk; if (k === 'gold') S.gold += v; else if (k === 'k') S.k += v; else S[k] = clamp(S[k] + v); }   // full sets in the cabinet
   const A = Math.round(spanOf(sp) * .18) + 12, other = S.sp2 || sp;
   if (!o.heir) {
@@ -57,7 +58,8 @@ function fx(str, ctx) {
     const m = tok.match(/^([a-z$]+2?)([+-]\d+)$/);
     if (m) {
       const k = m[1], v = +m[2];
-      if (k === '$') S.gold = Math.max(0, S.gold + v);
+      if (FX[k]) FX[k](v);
+      else if (k === '$') S.gold = Math.max(0, S.gold + v);
       else if (k === 'k') S.k = Math.max(-100, Math.min(100, S.k + v));
       else if (k === 'p') living('mother', 'father').forEach(p => p.r = clamp(p.r + v));
       else if (k === 'f') { const f = ctx && ctx.f && S.ppl.find(p => p.id === ctx.f); (f ? [f] : living('friend')).forEach(p => p.r = clamp(p.r + v)); }
@@ -104,7 +106,8 @@ function finish() { // called once per death
   if (S.k >= 60) award('saint'); if (S.k <= -50) award('wicked');
   if (isHuman() && !S.st.turned) award('plain');
   META.done[S.sp] = 1; if (S.sp2) { META.done[S.sp2] = 1; award('mix'); } if (KINDS.slice(0, 12).every(k => META.done[k])) award('all'); if (KINDS.every(k => META.done[k])) award('kin');
-  S.dead.ribbon = S.clan && S.clan.r > 4 ? 'Clan leader' : S.flags.heist ? 'Master thief' : S.k >= 60 ? 'Suspiciously kind' : S.k <= -50 ? 'Thoroughly rotten' : S.gold >= 1e6 ? 'Hoarder' : ladder || S.flags.top ? 'Top of the ladder' : kids >= 4 ? 'Big family'
+  const rib = RIB.find(r => r[1]()); modRun('end');
+  S.dead.ribbon = rib ? rib[0] : S.clan && S.clan.r > 4 ? 'Clan leader' : S.flags.heist ? 'Master thief' : S.k >= 60 ? 'Suspiciously kind' : S.k <= -50 ? 'Thoroughly rotten' : S.gold >= 1e6 ? 'Hoarder' : ladder || S.flags.top ? 'Top of the ladder' : kids >= 4 ? 'Big family'
     : S.flags.gaol ? 'Repeat offender' : S.age >= spanS() ? 'Outlasted everyone' : S.age < 30 ? 'Brief but vivid' : S.m >= 75 ? 'Content' : S.c < 25 ? 'Badly kept secret' : 'Quietly odd';
   log(`${S.n} ${S.ln} ${S.dead.why}, aged ${S.age}.`, 'end');
   META.graves.unshift({ n: S.n + ' ' + S.ln, sp: S.sp, sp2: S.sp2 || '', o: S.o || {}, y: S.y0, a: S.age, why: S.dead.why, r: S.dead.ribbon, g: Math.round(S.gold), look: S.look });
@@ -189,7 +192,7 @@ function ageUp(quiet) {
   S.ppl = S.ppl.filter(p => !p.gone);
   if (S.age < 12 && living('mother', 'father').length === 2 && S.ppl.filter(p => p.role === 'sibling').length < 3 && chance(.07)) { const p = person('sibling', S.sp, 0, 50); p.ln = S.ln; p.sp2 = S.sp2; S.ppl.push(p); log(`You have a new sibling: ${p.n}.`); }
 
-  rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); townYear(quiet); councilYear(); petYear(quiet); if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
+  rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); townYear(quiet); councilYear(); petYear(quiet); modRun('year', quiet); if (S.dead) return; if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
 
   if (S.age >= 100) award('old'); if (S.age >= 300) award('ancient'); if (S.gold >= 1e6) award('rich'); if (S.gold >= 1e7) award('rich2');
 
@@ -207,6 +210,7 @@ function ageUp(quiet) {
     if (S.age < 16) { const from = S.town; fx('moved'); S.st.moves--; S.c = 65; if (!line().ban.includes(from)) line().ban.push(from); S.ppl = S.ppl.filter(p => p.role !== 'friend'); log('People were talking, so your family packed up overnight. You left your friends behind.', 'bad'); S.m = clamp(S.m - 12); }
     else { S.st.hunters = (S.st.hunters || 0) + 1; S.ev = { hunter: 1, n: isHuman() ? pick(NAMES.first) : pick(NAMES.human) + ' ' + pick(['Van der Post', 'Stakeham', 'Purewell', 'Silverton']) }; return; }
   }
+  if (S.que.length && !S.jail) { S.ev = S.que.shift(); return; }
   if (S.age >= 18 && !S.jail && chance(7 / spanS() * (quiet ? .7 : 1)) && (S.ev = drawPeril())) return;
   if (quiet) return;
   if (chance(S.jail ? .7 : .78)) S.ev = drawEvent(); if (!S.ev && !S.log[S.log.length - 1].l.length) log(pick(era() === 4 && chance(.5) ? PASS_FUTURE : PASS));
@@ -224,7 +228,8 @@ EV.forEach((e, i) => { EVID[evKey(e[3])] = i; });
 const NEEDS = EV.map(e => { const t = JSON.stringify(e); return { f: t.includes('{friend}'), r: t.includes('{rival}'), v: t.includes('{love}') }; });
 function mend() { // a save from an earlier version
   mendMeta(); if (!S) return;
-  if (S.ev && S.ev.peril) { if (!perilOf(S.ev.peril)) S.ev = null; }
+  modInit(); if (S.ev && S.ev.q) { if (!goodQ(S.ev)) S.ev = null; }
+  else if (S.ev && S.ev.peril) { if (!perilOf(S.ev.peril)) S.ev = null; }
   else if (S.ev && S.ev.trip) { if (!destOf(S.ev.trip) || !Array.isArray(S.ev.order)) S.ev = null; }
   else if (S.ev && !S.ev.hunter) { if (typeof S.ev.i === 'number') S.ev = EV[S.ev.i] ? { ...S.ev, i: evKey(EV[S.ev.i][3]) } : null; else if (!Object.hasOwn(EVID, S.ev.i)) S.ev = null; }
   S.items = S.items.filter(i => ITEMS.some(x => x[0] === i)); if (S.job && !jobDef(S.job.id)) S.job = null;
@@ -242,9 +247,9 @@ function drawEvent() {
   EV.forEach((e, i) => {
     if (e[0] === '*' ? isHuman() : e[0] !== '+' && e[0] !== S.sp && e[0] !== S.sp2) return; if (S.age < e[1] || S.age > e[2]) return;
     const seen = S.seen[evKey(e[3])]; if (seen && (S.age < 18 || S.age - seen < 45)) return;
-    if (NEEDS[i].f && !fr.length || NEEDS[i].r && !riv || NEEDS[i].v && !love || e[5] && e[5].kid && !kids(e).length) return; const X = e[5] || {}; if (!X.gaol !== !S.jail || X.after || X.from && Y < X.from || X.to && Y > X.to || X.clan != null && (!S.clan || S.clan.r < X.clan) || X.town && X.town !== kindTown() || X.pet && !pets().length || X.cn && !(S.cn && canSit()) || X.mayor && !S.mayor) return;
+    if (NEEDS[i].f && !fr.length || NEEDS[i].r && !riv || NEEDS[i].v && !love || e[5] && e[5].kid && !kids(e).length) return; const X = e[5] || {}; if (!X.gaol !== !S.jail || X.after || X.has && !(HAS[X.has] && HAS[X.has]()) || X.from && Y < X.from || X.to && Y > X.to || X.clan != null && (!S.clan || S.clan.r < X.clan) || X.town && X.town !== kindTown() || X.pet && !pets().length || X.cn && !(S.cn && canSit()) || X.mayor && !S.mayor) return;
     const back = e[5] && e[5].if, since = back && S.age - S.flags[back]; if (back && (seen || !(since >= 8) || since > 50 && !e[5].ever)) return; // something you did long ago, once per life
-    const w = back ? 6 : (e[0] === '*' || e[0] === '+' ? X.town || X.nb || X.pet || X.kid || X.mayor || X.cn ? 1.5 : 1 : 2.2) * (seen ? .2 : 1) * (META.lives - (META.seen || {})[evKey(e[3])] < 4 ? .15 : 1); for (let n = 0; n < w * 14; n++) pool.push(i);     // new ones first, and ones from your last few lives last
+    const w = back ? 6 : (e[0] === '*' || e[0] === '+' ? X.town || X.nb || X.pet || X.has || X.kid || X.mayor || X.cn ? 1.5 : 1 : 2.2) * (seen ? .2 : 1) * (META.lives - (META.seen || {})[evKey(e[3])] < 4 ? .15 : 1); for (let n = 0; n < w * 14; n++) pool.push(i);     // new ones first, and ones from your last few lives last
   });
   if (!pool.length) return null;
   const i = evKey(EV[pick(pool)][3]); S.seen[i] = S.age; (META.seen = META.seen || {})[i] = META.lives || 0; const mark = EV[EVID[i]][5]; if (mark && mark.if) delete S.flags[mark.if];
@@ -255,7 +260,7 @@ const fill = (t, ev) => tx(t.replace(/\{friend\}/g, ev.fn || 'a friend').replace
 const fillIn = t => fill(t, { rn: (rival() || {}).n });
 function eventView() {
   const ev = S.ev;
-  if (ev.trip) return tripView(ev); if (ev.peril) return perilView(ev);
+  if (ev.q) return qView(ev); if (ev.trip) return tripView(ev); if (ev.peril) return perilView(ev);
   if (ev.hunter) return { t: `${isHuman() ? `Something has noticed you noticing. ${ev.n}, ${FOES[ev.n.length % FOES.length]}, is standing in your kitchen.` : `Too many people have noticed you. ${ev.n}, ${HUNTERS[era()]}, has tracked you to ${S.town}, and is standing in your kitchen.`}`, c: hunterChoices().map(c => c[0]), danger: 1 };
   const e = EV[EVID[ev.i]]; return { t: fill(e[3], ev), c: e[4].map(c => fill(c[0], ev)) };
 }
@@ -270,7 +275,8 @@ function hunterChoices() {
 function choose(ci, won) { // won: how a mini-game went, or nothing for a roll of the dice
   const ev = S.ev; S.ev = null; S.fresh = []; const before = snap(); let text;
   if (won) award('skill');
-  if (ev.peril) text = perilChoose(ev, ci);
+  if (ev.q) text = qChoose(ev, ci);
+  else if (ev.peril) text = perilChoose(ev, ci);
   else if (ev.trip) { text = tripChoose(ev, ci); if (text) log(text); if (S.h <= 0) { S.ev = null; die(`was last seen going deeper into ${destOf(ev.trip).n.replace('The ', 'the ')}`); } }
   else if (ev.hunter) {
     const from = S.town, [t, e, ok] = hunterChoices()[ci][1](won); text = t; log(isHuman() ? `${ev.n} came for you.` : `The hunter ${ev.n} found you.`, 'bad'); log(t);
@@ -285,9 +291,9 @@ function choose(ci, won) { // won: how a mini-game went, or nothing for a roll o
   return { t: text, d: diff(before) };
 }
 const KEYS = ['h', 'm', 'w', 'l', 's', 's2', 'c'];
-const EXTRA = ['fav', 'pc', 'rs', 'wd'], valOf = k => k === 'fav' || k === 'pc' ? (S.af ? S.af[k] : 0) : k === 'rs' || k === 'wd' ? (S.pen ? S.pen[k] : null) : S[k];
+const EXTRA = ['fav', 'pc', 'rs', 'wd', ...Object.keys(SHOW)], valOf = k => SHOW[k] ? SHOW[k][1]() : k === 'fav' || k === 'pc' ? (S.af ? S.af[k] : 0) : k === 'rs' || k === 'wd' ? (S.pen ? S.pen[k] : null) : S[k];
 const snap = () => Object.fromEntries([...KEYS, 'gold', ...EXTRA].map(k => [k, valOf(k)]));
-const diff = b => (S.af ? ['fav', 'pc'] : [...KEYS, 'gold', 'rs', 'wd']).map(k => [k, valOf(k) == null || b[k] == null ? 0 : Math.round(valOf(k) - b[k])]).filter(d => d[1] && (d[0] !== 's2' || S.sp2));
+const diff = b => (S.af ? ['fav', 'pc'] : [...KEYS, 'gold', 'rs', 'wd', ...Object.keys(SHOW)]).map(k => [k, valOf(k) == null || b[k] == null ? 0 : Math.round(valOf(k) - b[k])]).filter(d => d[1] && (d[0] !== 's2' || S.sp2));
 
 // ---- things you do. Each returns {t, d}; most can be done once a year
 function act(key, fn) {
@@ -296,11 +302,11 @@ function act(key, fn) {
 }
 const power = (i, sp = S.sp) => act((sp === S.sp ? 'p' : 'q') + i, () => { const p = POW[sp][i], o = rolled(p[3]); fx(o[2], { alt: sp === S.sp2 }); return o[1]; });
 
-const canJob = j => { const n = j[4]; return S.w >= (n.w || 0) && S.l >= (n.l || 0) && (j[5] === S.sp2 ? S.s2 : S.s) >= (n.s || 0) && S.h >= (n.h || 0) && (!n.deg || S.deg); };
-const jobNeeds = j => { const n = j[4], o = []; if (n.w) o.push('wits ' + n.w); if (n.l) o.push('looks ' + n.l); if (n.h) o.push('health ' + n.h); if (n.s) o.push(SP[j[5]].stat.toLowerCase() + ' ' + n.s); if (n.deg) o.push('a degree'); return o.join(', '); };
-const apply = id => act('job' + id, () => {
+const canJob = j => { const n = j[4]; return S.w >= (n.w || 0) && S.l >= (n.l || 0) && (j[5] === S.sp2 ? S.s2 : S.s) >= (n.s || 0) && S.h >= (n.h || 0) && (!n.deg || S.deg) && (!n.fac || S.deg && S.sch.fac === n.fac) && (!n.doc || S.sch.doc); };
+const jobNeeds = j => { const n = j[4], o = []; if (n.w) o.push('wits ' + n.w); if (n.l) o.push('looks ' + n.l); if (n.h) o.push('health ' + n.h); if (n.s) o.push(SP[j[5]].stat.toLowerCase() + ' ' + n.s); if (n.deg) o.push('a degree'); if (n.fac) o.push(`a degree in ${FAC.find(f => f[0] === n.fac)[1].toLowerCase()}`); if (n.doc) o.push('a doctorate'); return o.join(', '); };
+const apply = (id, right) => act('job' + id, () => {   // right: how the interview question went, if there was one
   const j = jobDef(id); if (!canJob(j)) return `They turned you down as ${tx(j[1][0]).toLowerCase()}: you need ${jobNeeds(j)}.`;
-  if (chance(.72)) { S.job = { id, lv: 0, y: 0, p: 50, raise: 0 }; S.st.jobs = (S.st.jobs || 0) + 1; return `You started work: ${title()}, on ${gold(pay())} a year.`; }
+  if (chance(right == null ? .72 : right ? .92 : .4)) { S.job = { id, lv: 0, y: 0, p: 50, raise: 0 }; S.st.jobs = (S.st.jobs || 0) + 1; return `You started work: ${title()}, on ${gold(pay())} a year.`; }
   return `You interviewed for ${tx(j[1][0]).toLowerCase()}. They went with someone “more alive to the opportunity”.`;
 });
 const workHard = () => act('hard', () => { S.job.p = clamp(S.job.p + 14); fx('m-4'); return 'You put in a hard year. Someone noticed.'; });

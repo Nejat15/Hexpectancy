@@ -82,6 +82,7 @@ function enterLine() { // called once, when a life ends
 }
 const repWord = r => r >= 45 ? 'beloved' : r >= 15 ? 'well thought of' : r > -15 ? 'not much talked about' : r > -45 ? 'whispered about' : 'infamous';
 function inherit(old) { // what a family leaves its next member, apart from the gold
+  for (const r of RIB) HEIRLOOM[r[0]] = r[2];
   S.line = old.line; S.items = [...old.items]; S.hl = [...(old.hl || [])]; const h = HEIRLOOM[old.dead.ribbon];
   if (h) { S.hl.push({ n: `${old.n}’s ${h[0]}`, k: h[1], v: h[2] }); if (S.hl.length > 6) S.hl.shift(); log(`${old.n} left you something: ${h[0]}. It feels lucky.`, 'good'); }
   for (const x of S.hl) if (x.k === 'gold') S.gold += x.v; else S[x.k] = clamp(S[x.k] + x.v);
@@ -89,6 +90,7 @@ function inherit(old) { // what a family leaves its next member, apart from the 
   if (r >= 15) { S.c = clamp(S.c + 8); log(`The ${S.ln}s are ${repWord(r)}. People smile at you before you have done anything.`); }
   else if (r <= -15) { S.c = clamp(S.c - 10); log(`The ${S.ln}s are ${repWord(r)}. People cross the road before you have done anything.`, 'bad'); }
   if (old.clan && old.clan.r > 1 && old.sp === S.sp && S.age >= 18) { S.clan = { r: Math.min(2, old.clan.r - 1), st: 40, pow: old.clan.pow }; log(`${cap(clanName())} has kept ${old.n}’s place for you, two seats further down.`); }
+  modRun('heir', old);
 }
 const newTown = () => { let T = TOWNS.filter(t => t !== S.town && !line().ban.includes(t)); if (!T.length) { line().ban = []; T = TOWNS.filter(t => t !== S.town); } return pick(T); };
 

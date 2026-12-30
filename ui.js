@@ -22,7 +22,7 @@ $('dx').onclick = close; dlg.addEventListener('cancel', e => { if (locked) e.pre
 dlg.addEventListener('click', e => { if (e.target === dlg && !locked) close(); });
 dlg.addEventListener('close', () => { if (S && S.ev && !$('game').hidden) next(); });
 
-const label = k => ({ h: 'Health', m: 'Mood', w: 'Wits', l: 'Looks', s: SP[S.sp].stat, s2: S.sp2 && SP[S.sp2].stat, c: 'Cover', gold: 'gold', fav: 'Favour', pc: 'Peace', rs: 'Your name', wd: 'The warder’s opinion' })[k];
+const label = k => ({ h: 'Health', m: 'Mood', w: 'Wits', l: 'Looks', s: SP[S.sp].stat, s2: S.sp2 && SP[S.sp2].stat, c: 'Cover', gold: 'gold', fav: 'Favour', pc: 'Peace', rs: 'Your name', wd: 'The warder’s opinion' })[k] || SHOW[k] && SHOW[k][0];
 const face = (p, box) => drawScene(p.sp, stageOf(p.a, p.sp, p.sp2), p.look, box, { ...(p.o || {}), sp2: p.sp2 }), mine = box => drawScene(S.sp, stageNow(), S.look, box, { ...S.o, sp2: S.sp2, era: S.af || S.jail ? null : era(), land: S.af ? S.af.at : S.jail ? 'gaol' : '' });
 function result(r, back) {
   render(); save(); if (!r) return;
@@ -80,14 +80,13 @@ let looking = false, moreJobs = false;
 function work() {
   if (S.jail) return cell();
   if (S.age < 6) return open('School', () => '<p>You start school at six. For now, your job is napping.</p>');
-  if (S.age < 18) return open('School', () => `<p>Your marks are at ${S.grade} out of 100.</p>` + opt('Study hard', () => result(study()), { off: done('study') }) + opt('Slack off', () => result(slack()), { off: done('study') }) + opt('Join a club', () => result(club()), { off: done('club'), sub: 'You may make a friend' }));
+  if (S.age < 18) return show('school');
   open('Work', () => {
     let h = '';
-    if (S.job) h += `<p>${esc(title())}, on ${gold(pay())} a year. Your boss rates you ${S.job.p} out of 100.</p>` + opt('Work harder', () => result(workHard()), { off: done('hard') }) + opt('Ask for a raise', () => result(askRaise()), { off: done('raise') }) + opt('Resign', () => result(quit()));
-    if (S.uni) h += `<p>You are at university, with ${S.uni} ${S.uni === 1 ? 'year' : 'years'} to go.</p>`;
-    else if (!S.deg) h += '<h3>Study</h3>' + opt('Apply to university', () => result(enrol()), { off: done('uni'), sub: 'Four years. Needed for medicine, law and teaching', end: '1,500 gold a year' });
+    if (S.job) h += opt(title(), () => show('job'), { sub: `${gold(pay())} a year. The boss, the hours, and the way up`, bar: S.job.p }); else if (S.wk.pen) h += `<p>You are retired, on ${gold(S.wk.pen)} a year.</p>`;
+    h += opt('University', () => show('uni'), { sub: S.uni ? `${facName() || 'A degree'}. ${S.uni} ${S.uni === 1 ? 'year' : 'years'} to go` : S.deg ? `You have ${S.sch.doc ? 'a doctorate' : 'a degree'}${facName() ? ` in ${facName().toLowerCase()}` : ''}` : 'Eight subjects, for better jobs' }) + opt('Odd jobs', () => show('gigs'), { sub: 'Three cards in the window', off: false }) + (!opened('homes') ? '' : opt('Part-time work', () => show('parttime'), { sub: S.wk.pt ? tx(PARTS.find(p => p[0] === S.wk.pt)[1]) : 'Something on the side' }) + opt('The Crow', () => show('crow'), { sub: 'It finds people better jobs' }));
     const L = JOBS.filter(j => (!j[5] || j[5] === S.sp || j[5] === S.sp2) && jobOpen(j) && !(S.job && S.job.id === j[0])).sort((a, b) => !!b[5] - !!a[5]);
-    const row = j => { const n = jobNeeds(j); return opt(j[1][0], () => result(apply(j[0])), { off: done('job' + j[0]) || !canJob(j), sub: (n ? 'Needs ' + n : 'No experience needed') + (j[3] >= 3 ? '. Hard on your cover' : ''), end: gold(j[2]) }); }, can = L.filter(canJob).sort((a, b) => b[2] - a[2]), not = L.filter(j => !canJob(j)).sort((a, b) => a[2] - b[2]), keep = f => () => { const t = $('db').scrollTop; f(); work(); $('db').scrollTop = t; };
+    const row = j => { const n = jobNeeds(j); return opt(j[1][0], () => show('interview', j[0]), { off: done('job' + j[0]) || !canJob(j), sub: (n ? 'Needs ' + n : 'No experience needed') + (j[3] >= 3 ? '. Hard on your cover' : ''), end: gold(j[2]) }); }, can = L.filter(canJob).sort((a, b) => b[2] - a[2]), not = L.filter(j => !canJob(j)).sort((a, b) => a[2] - b[2]), keep = f => () => { const t = $('db').scrollTop; f(); work(); $('db').scrollTop = t; };
     if (S.job && !looking) return h + opt('Look for another job', keep(() => { looking = true; }), { sub: `${can.length} would have you` });
     return h + '<h3>Vacancies</h3>' + (can.length ? can.map(row).join('') : '<p>Nobody will have you just now. Read, or top yourself up, and look again.</p>') + (not.length ? moreJobs ? '<h3>Not yet</h3>' + not.map(row).join('') : opt(`${not.length} more you can’t get yet`, keep(() => { moreJobs = true; }), { sub: 'See what they ask for' }) : '');
   });
@@ -174,6 +173,14 @@ function nightCouncil() {
     + '<h3>The clans</h3><p>One favour or insult a year.</p>' + KINDS.filter(k => k !== S.sp).sort((a, b) => C.rel[b] - C.rel[a]).map(k => opt(cap(CLAN[k][0]), () => clanTalk(k), { sub: `${cap(plural(k))}. ${cap(liked(C.rel[k]))}`, bar: (C.rel[k] + 100) / 2 })).join('') + opt('Back to your clan', clanScreen));
 }
 function clanTalk(k) { open(cap(CLAN[k][0]), () => `<p>The ${plural(k)}. ${cap(liked(council().rel[k]))}, at ${council().rel[k]}.</p>` + opt('Do them a favour', () => result(seat.court(k), nightCouncil), { end: gold(1500), off: done('ccourt') || S.gold < 1500 }) + opt('Insult them beautifully', () => result(seat.snub(k), nightCouncil), { sub: 'Their enemies will enjoy it', off: done('ccourt') }) + opt('Back', nightCouncil)); }
+// ---- every menu that is written as data: see frame.js
+const PLAY = { fight: ['Do it yourself', 'Best of three, by timing', (el, done) => Games.fight(el, (S.h + S.s) / 200, 'He', done)], sneak: ['Creep in yourself', 'Get past them before the bell', (el, done) => Games.sneak(el, done)], safe: ['Crack the safe yourself', 'Four dials, seven tries', (el, done) => Games.safe(el, done)] };
+const BACK = { life: () => lifeMenu(), people: () => people(), work: () => work(), homes: () => homes(), '': () => close() };
+function show(id, arg) {
+  if (S.jail) return cell(); if (S.dead || S.ev) return next();
+  const D = SC[id](arg), here = () => show(id, arg), D2 = D.items.map(x => (x.h ? `<h3>${esc(x.h)}</h3>` : '') + (x.p ? `<p>${esc(tx(x.p))}</p>` : x.b ? bar1(esc(tx(x.b[0])), Math.round(x.b[1])) : x.l ? `<ul class="led">${x.l.map(r => `<li><span>${esc(r[0])}</span><b class="${r[2] ? 'good' : 'bad'}">${esc(r[1])}</b></li>`).join('')}</ul>` : '\0'));
+  open(tx(D.title), () => D.items.map((x, i) => !x.t ? D2[i] : D2[i].replace('\0', '') + opt(x.t, x.go ? () => show(x.go, x.arg) : x.game ? () => byHand(tx(x.t), ...PLAY[x.game], w => result(x.run(w), here), here) : () => result(x.run(), here), { sub: x.s, off: x.off, end: x.end, bar: x.bar })).join('') + opt('Back', BACK[D.back] || (() => show(D.back))));
+}
 // ---- the Under-Gaol
 const bar1 = (n, v) => `<div class="stat"><span>${n}</span><span>${v}</span><div><i style="width:${v}%"></i></div></div>`;
 function cell() {
@@ -334,7 +341,7 @@ function goodLife(L) {
     && L.home >= -1 && L.home < 4 && Array.isArray(L.items) && L.items.every(i => ITEMS.some(x => x[0] === i)) && ['used', 'seen', 'flags'].every(k => L[k] && typeof L[k] === 'object') && Array.isArray(L.fresh)
     && Array.isArray(L.ppl) && L.ppl.every(p => p && num(p, ['id', 'a', 'r']) && typeof p.n === 'string' && /^[a-z]+$/.test(p.role) && (p.sp === 'human' || Object.hasOwn(SP, p.sp)))
     && Array.isArray(L.log) && L.log.length && L.log.every(g => g && num(g, ['a']) && Array.isArray(g.l) && g.l.every(x => Array.isArray(x) && typeof x[0] === 'string'))
-    && (!L.job || jobDef(L.job.id) && [0, 1, 2, 3].includes(L.job.lv) && num(L.job, ['y', 'p', 'raise'])) && (!L.ail || typeof L.ail.n === 'string' && num(L.ail, ['y'])) && (!L.ev || L.ev.peril && !!perilOf(L.ev.peril) || L.ev.trip && DEST.some(d => d.id === L.ev.trip) && Array.isArray(L.ev.order) && L.ev.order.length === 4 && L.ev.order.every(i => [0, 1, 2, 3].includes(i)) && num(L.ev, ['step', 'got', 'lost', 'gold']) && [0, 1, 2, 3].includes(L.ev.step) || L.ev.hunter && typeof L.ev.n === 'string' || Object.hasOwn(EVID, L.ev.i));
+    && (!L.job || jobDef(L.job.id) && [0, 1, 2, 3].includes(L.job.lv) && num(L.job, ['y', 'p', 'raise'])) && (!L.ail || typeof L.ail.n === 'string' && num(L.ail, ['y'])) && (!L.ev || L.ev.q && goodQ(L.ev) || L.ev.peril && !!perilOf(L.ev.peril) || L.ev.trip && DEST.some(d => d.id === L.ev.trip) && Array.isArray(L.ev.order) && L.ev.order.length === 4 && L.ev.order.every(i => [0, 1, 2, 3].includes(i)) && num(L.ev, ['step', 'got', 'lost', 'gold']) && [0, 1, 2, 3].includes(L.ev.step) || L.ev.hunter && typeof L.ev.n === 'string' || Object.hasOwn(EVID, L.ev.i));
 }
 // the parts that came with later versions: keep what makes sense, drop the rest
 function neat(L) {
