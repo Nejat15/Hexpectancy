@@ -6,7 +6,7 @@ const chance = p => Math.random() < p, clamp = v => Math.max(0, Math.min(100, Ma
 const gold = n => Math.round(n).toLocaleString('en-GB') + ' gold';
 const cap = t => t[0].toUpperCase() + t.slice(1);
 const year = () => S.y0 + S.age + (S.af ? S.af.y : 0), era = () => S ? eraOf(year()) : 3;
-const tx = t => String(t == null ? '' : t).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (m, now, then) => era() >= 3 ? now : then);   // {bus|cart}
+const tx = t => String(t == null ? '' : t).replace(/\{town\}/g, () => S ? S.town : 'town').replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (m, now, then) => era() >= 3 ? now : then);   // {bus|cart}
 const spanOf = sp => sp === 'human' ? 82 : SP[sp].span;
 const spName = sp => sp === 'human' ? 'Human' : SP[sp].n;
 const spanP = p => p.sp2 ? Math.round((spanOf(p.sp) + spanOf(p.sp2)) / 2) : spanOf(p.sp), spanS = () => spanP(S);

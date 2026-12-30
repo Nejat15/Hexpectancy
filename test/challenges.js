@@ -1,5 +1,5 @@
 // Shows that every challenge can really be won, by playing each one carefully until it is
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const lost = new Function(src + `
 const lost = [];
 const gain = (f, tok) => { const t = f.split(' ').find(x => x.startsWith(tok + '+') || x.startsWith(tok + '-')); return t ? +t.slice(tok.length) : 0; };
@@ -10,7 +10,7 @@ function year1(id) {
   if (S.dead || !S.chal || S.jail) { if (S.jail && S.chal) { behave(); if (id === 'three') wayOut.dig(); } return; }
   if (S.c < 70 && S.age > 5) life.low(); if (S.c < 30 && S.age > 18 && S.gold > 1500 && !/home|ledge|bridge|mayors|folk/.test(id)) life.move(); if (S.age > 5) { life.walk(); life.read(); } if (id !== 'bonez' && S.gold > 600 && (S.ail || S.h < 70)) life.heal(); if (S.age > 12 && S.gold > 200 && S.l < 90) life.groom(); if (id === 'nice' && S.gold > 1000) life.charity();
   if (S.age > 6 && S.age < 18) study();
-  if (S.age >= 18 && !/idle|wish/.test(id)) { if (!S.job) { const want = id === 'nice' ? 'd1' : null, L = JOBS.filter(j => (!j[5] || j[5] === S.sp) && jobOpen(j) && canJob(j) && j[3] < 2 && (!want || j[0] === want)).sort((a, b) => b[2] - a[2]); if (L[0]) apply(L[0][0]); } if (S.job) workHard(); }
+  if (S.age >= 18 && !/idle|wish|star|moonw/.test(id)) { if (!S.job) { const want = id === 'nice' ? 'd1' : null, L = JOBS.filter(j => (!j[5] || j[5] === S.sp) && jobOpen(j) && canJob(j) && j[3] < 2 && (!want || j[0] === want)).sort((a, b) => b[2] - a[2]); if (L[0]) apply(L[0][0]); } if (S.job) workHard(); }
   if (S.age >= 18 && /lead|dynasty|throne/.test(id)) { if (!S.clan) clanAct.join(); else if (S.clan.r > 4) (S.gold >= 4000 && S.clan.st < 60 ? clanAct.feast : clanAct.grow)(); else { clanAct.favour(); if (S.gold > tribute()) clanAct.tribute(); if (S.clan.st >= NEED[S.clan.r]) clanAct.rise(); } }
   if (id === 'court') { if (living('friend').length < 7) life.friend(); living('friend').forEach(p => { rel(p.id, 'time'); if (S.gold > 250) rel(p.id, 'gift'); }); }
   if (id === 'truce' && rival()) rel(rival().id, 'peace');
@@ -23,6 +23,10 @@ function year1(id) {
   if (id === 'zoo' && S.age >= 18) { while (pets().length < 5 && S.gold > 6000) { const n = pets().length; petAct.get('raven'); if (pets().length === n) break; } pets().forEach(p => petAct.train(p)); }
   if (id === 'shelf' && S.age >= 18 && S.gold > 5000) { for (const r of REC) if (!(S.pot || {})[r[0]]) { r[2].forEach(k => give(k)); craftAct.brew([...r[2]]); break; } }
   if (id === 'wish' && S.age >= 120) { if (S.k < 70 || S.gold > 900) life.charity(); }
+  const press = (m, t, arg) => { if (S.ev || S.dead || S.jail) return; const x = SC[m](arg).items.find(x => x.t && !x.off && (typeof t === 'function' ? t(x) : x.t.startsWith(t))); if (x) x.run(); };
+  if (id === 'star') { if (S.age > 6 && S.age < 18) press('clubs', 'Drama club'); else if (S.age >= 18) { press('callings', 'The stage'); if (S.cl.id) { press('calling', pick(['Audition', 'Do eight'])); press('calling', 'Practise'); } } }
+  if (id === 'moonw' && S.age >= 18) { if (!S.deg && !S.uni) press('uni', 'Stars'); life.read(); life.walk(); if (S.deg) press('callings', 'The Moon Office'); if (S.cl.id) { press('calling', pick(['Go round', 'Fly'])); press('calling', 'Practise'); } }
+  if (id === 'viner' && S.age >= 13) { press('vine', 'Tell it who'); press('vine', pick(['Show them your face', 'Say what', 'Be rude'])); press('vine', 'Ask for a gold seal'); }
   if (S.dead || !S.chal) return;
   if (id === 'bank' && S.age >= 25) crime(3, true); if (id === 'three' && S.age >= 25) { crime(3, false); if (S.ev && S.ev.q) choose(qView(S.ev).c.length - 1); }
 }

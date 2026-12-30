@@ -1,4 +1,4 @@
-// Three small games: a fight, an escape and a safe. Each draws into el and calls done(true or false) once
+// Small games: a fight, an escape, a safe, a bog, runes, cards and a race. Each draws into el and calls done(true or false) once
 const Games = {
   // stop the marker in the light part, twice out of three
   fight(el, skill, foe, done) {
@@ -52,5 +52,45 @@ const Games = {
       if (over) return; let a = 0, b = 0; for (let n = 1; n < 7; n++) b += Math.min(code.filter(x => x === n).length, dial.filter(x => x === n).length); code.forEach((x, i) => { if (x === dial[i]) a++; }); b -= a; past.unshift([[...dial], a, b]); tries--; draw(); Sound.fx(a === 4 ? 'win' : a ? 'hit' : 'miss');
       if (a === 4 || !tries) { over = true; say.textContent = a === 4 ? 'The door swings open, and sighs.' : `The alarm is a scream. It was ${code.join(' ')}.`; setTimeout(() => done(a === 4), 1200); } else say.textContent = `${tries} ${tries === 1 ? 'try' : 'tries'} before the night porter comes back.`;
     }; draw();
+  },
+  // a bog with buried bells: open every square that hasn't got one under it
+  bog(el, done) {
+    const W = 7, H = 7, N = 8; let bells = null, over = false, flag = false; const seen = new Set(), marks = new Set(), key = (x, y) => y * W + x, near = k => { const x = k % W, y = (k - x) / W, L = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if ((a || b) && x + a >= 0 && x + a < W && y + b >= 0 && y + b < H) L.push(key(x + a, y + b)); return L; };
+    el.innerHTML = '<p id="gt">There are eight cursed bells under the bog. A number says how many are next to it. Step on all the rest.</p><div class="bog"></div><button class="opt mid" id="gs">Mark a bell instead</button>';
+    const box = el.querySelector('.bog'), say = el.querySelector('#gt'), sw = el.querySelector('#gs'), count = k => near(k).filter(n => bells.has(n)).length;
+    const draw = show => { box.innerHTML = Array.from({ length: W * H }, (_, k) => { const o = seen.has(k), b = show && bells && bells.has(k), n = o && bells ? count(k) : 0; return `<button data-k="${k}" class="${o ? 'open n' + n : ''}${b ? ' bell' : ''}" aria-label="${o ? n + ' near' : marks.has(k) ? 'Marked' : 'Unknown'}">${b ? '♪' : o ? n || '' : marks.has(k) ? '!' : ''}</button>`; }).join(''); };
+    const step = k => { if (seen.has(k)) return; seen.add(k); if (!count(k)) near(k).forEach(step); };
+    const end = w => { over = true; draw(true); Sound.fx(w ? 'win' : 'miss'); say.textContent = w ? 'You’re across, and so is everybody else.' : 'Bong.'; setTimeout(() => done(w), 1300); };
+    box.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || over) return; const k = +b.dataset.k; if (seen.has(k)) return; if (flag) { marks.has(k) ? marks.delete(k) : marks.add(k); Sound.fx('tap'); return draw(); } if (marks.has(k)) return;
+      if (!bells) { const safe = new Set([k, ...near(k)]), all = []; for (let i = 0; i < W * H; i++) if (!safe.has(i)) all.push(i); bells = new Set(); while (bells.size < N) bells.add(all[rnd(all.length)]); }   // the first step is always safe
+      if (bells.has(k)) return end(false); step(k); Sound.fx('tap'); draw(); if (seen.size === W * H - N) end(true); };
+    sw.onclick = () => { flag = !flag; sw.textContent = flag ? 'Go back to stepping' : 'Mark a bell instead'; }; draw();
+  },
+  // four signs: watch, then say it back. Five rounds
+  memo(el, done) {
+    const R = ['☾', '★', '♣', '☂'], seq = [rnd(4), rnd(4)]; let at = 0, busy = true, over = false;
+    el.innerHTML = `<p id="gt">Watch the signs, and then say it back.</p><div class="runes">${R.map((r, i) => `<button data-r="${i}" aria-label="Sign ${i + 1}">${r}</button>`).join('')}</div>`;
+    const say = el.querySelector('#gt'), B = [...el.querySelectorAll('[data-r]')], lit = (i, ms) => { B[i].classList.add('lit'); Sound.fx('tap'); setTimeout(() => B[i].classList.remove('lit'), ms); };
+    const show = () => { busy = true; at = 0; say.textContent = `Watch. ${seq.length} of them.`; seq.forEach((r, i) => setTimeout(() => { if (el.isConnected) lit(r, 380); }, 600 + i * 620)); setTimeout(() => { busy = false; say.textContent = 'Now you.'; }, 700 + seq.length * 620); };
+    el.querySelector('.runes').onclick = e => { const b = e.target.closest('[data-r]'); if (!b || busy || over) return; const i = +b.dataset.r; lit(i, 180); if (i !== seq[at]) { over = true; say.textContent = 'Something in the corner has turned into a spoon.'; Sound.fx('miss'); return setTimeout(() => done(false), 1100); } if (++at === seq.length) { if (seq.length === 6) { over = true; say.textContent = 'Word perfect.'; Sound.fx('win'); return setTimeout(() => done(true), 900); } seq.push(rnd(4)); busy = true; setTimeout(show, 500); } };
+    show();
+  },
+  // twenty-one, against a dealer who stops at seventeen
+  cards(el, done) {
+    const draw1 = () => Math.min(10, 1 + rnd(13)), me = [draw1(), draw1()], them = [draw1(), draw1()]; let over = false; const sum = h => { const n = h.reduce((a, b) => a + b, 0); return h.includes(1) && n + 10 <= 21 ? n + 10 : n; }, card = (n, hide) => `<b class="card${hide ? ' back' : ''}">${hide ? '?' : n === 1 ? 'A' : n}</b>`;
+    el.innerHTML = '<p id="gt"></p><h3>The dealer</h3><div class="hand" id="g1"></div><h3>You</h3><div class="hand" id="g2"></div><div class="two"><button class="opt mid" id="gs">Another card</button><button class="opt mid" id="gq">Stop there</button></div>';
+    const say = el.querySelector('#gt'), show = all => { el.querySelector('#g1').innerHTML = them.map((c, i) => card(c, i && !all)).join('') + (all ? `<span>${sum(them)}</span>` : ''); el.querySelector('#g2').innerHTML = me.map(c => card(c)).join('') + `<span>${sum(me)}</span>`; };
+    const end = (w, t) => { over = true; show(true); say.textContent = t; Sound.fx(w === true ? 'win' : w ? 'tap' : 'miss'); el.querySelectorAll('.opt').forEach(b => b.disabled = true); setTimeout(() => done(w), 1500); };
+    const stand = () => { if (over) return; while (sum(them) < 17) them.push(draw1()); const a = sum(me), b = sum(them); b > 21 ? end(true, `The dealer has ${b}, and has eaten a card.`) : a > b ? end(true, `${a} beats ${b}.`) : a === b ? end('push', `${a} each. Nobody wins.`) : end(false, `${b} beats ${a}.`); };
+    el.querySelector('#gs').onclick = () => { if (over) return; me.push(draw1()); Sound.fx('tap'); show(); if (sum(me) > 21) end(false, `${sum(me)}. That’s too many.`); else if (sum(me) === 21) stand(); }; el.querySelector('#gq').onclick = stand; say.textContent = 'Closer to twenty-one than the dealer, without going over.'; show(); if (sum(me) === 21) setTimeout(stand, 700);
+  },
+  // a race: hold on to go faster, let go before you boil over
+  race(el, done) {
+    let me = 0, foe = 0, heat = 0, hold = false, raf = 0, last = 0, over = false; const pace = 5.2 + Math.random() * .9;
+    el.innerHTML = '<p id="gt">Hold the button to go faster. Let go before it boils over. First to the churchyard.</p><div class="lane"><i id="ga">You</i></div><div class="lane foe"><i id="gb">Them</i></div><div class="stat"><span>Heat</span><span></span><div><i id="gh"></i></div></div><button class="opt mid" id="gs">Hold on</button>';
+    const $e = q => el.querySelector(q), end = w => { if (over) return; over = true; cancelAnimationFrame(raf); off(); $e('#gt').textContent = w ? 'You’re there first. By a nose.' : 'They’re there first, and are eating an apple.'; Sound.fx(w ? 'win' : 'miss'); setTimeout(() => done(w), 1200); };
+    let stall = 0; const go = t => { if (over) return; if (!el.isConnected || !$e('#ga')) return off(); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (stall > 0) stall -= dt; else { me += dt * (hold ? 9.2 : 3.4); heat += dt * (hold ? 46 : -34); if (heat >= 100) { stall = 2; heat = 55; Sound.fx('miss'); $e('#gt').textContent = 'It has boiled over. Get out, and kick it.'; } if (heat < 0) heat = 0; } foe += dt * (pace + Math.sin(t / 700) * 1.6); $e('#ga').style.left = Math.min(88, me * .88) + '%'; $e('#gb').style.left = Math.min(88, foe * .88) + '%'; $e('#gh').style.width = heat + '%'; if (me >= 100) return end(true); if (foe >= 100) return end(false); raf = requestAnimationFrame(go); };
+    const down = e => { if (e.type === 'keydown') { if (e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); } hold = true; }, up = e => { if (e.type === 'keyup' && e.key !== ' ') return; hold = false; }, off = () => { removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    $e('#gs').addEventListener('pointerdown', down); $e('#gs').addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('keydown', down, true); addEventListener('keyup', up, true); raf = requestAnimationFrame(go);
   }
 };
