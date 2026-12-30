@@ -48,7 +48,7 @@ function newLife(sp, o = {}) {
     const [a, b] = S.ppl;
     log(`Your name is ${S.n} ${S.ln}. Your parents are ${a.n} and ${b.n}, ${S.sp2 ? `${art(spName(sp))} and ${art(spName(S.sp2))}` : 'both ' + plural(sp)}, living quietly in ${S.town}.`);
     log(`The year is ${S.y0}. ${ERAS[era()][2]}`);
-    if (!o.daily && !o.chal && !META.intro && chance(.025)) crownOn(1);   // somebody has to be
+    if (o.weave && !o.chal) weave(o.weave); else if (!o.daily && !o.chal && !META.intro && chance(.025)) crownOn(1);   // somebody has to be
   }
   return S;
 }
@@ -100,7 +100,7 @@ const art = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + (/^[A-Z][a-z]+$/.test(w)
 const jobDef = id => JOBS.find(j => j[0] === id);
 const title = () => S.job ? tx(jobDef(S.job.id)[1][S.job.lv]) : '';
 const jobOpen = (j, y = year()) => !j[6] || y >= j[6][0] && y <= (j[6][1] || 9999);
-const pay = () => S.job ? Math.round((KIND[kindTown()][3].includes(S.job.id) ? 1.25 : 1) * jobDef(S.job.id)[2] * [1, 1.6, 2.6, 4.5][S.job.lv] * (1 + S.job.raise)) : 0;
+const pay = () => S.job ? Math.round(landPay() * (KIND[kindTown()][3].includes(S.job.id) ? 1.25 : 1) * jobDef(S.job.id)[2] * [1, 1.6, 2.6, 4.5][S.job.lv] * (1 + S.job.raise)) : 0;
 
 function die(why) { if (S.dead) return; S.dead = { why, ribbon: '' }; S.ev = null; }
 function finish() { // called once per death

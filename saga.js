@@ -118,7 +118,7 @@ const CHAL = [
 ];
 const chal = id => CHAL.find(c => c[0] === id);
 function checkChal() {
-  if (!S.chal) return; const c = chal(S.chal); if (!c) { S.chal = null; return; }
+  if (!S.chal || S.wound) return; const c = chal(S.chal); if (!c) { S.chal = null; return; }
   if (c[4]()) { META.chal[c[0]] = 1; S.fresh.push('challenge won, ' + c[1]); log(`Challenge won: ${c[1]}.`, 'good'); S.chal = null; if (Object.keys(META.chal).length >= 6) award('chal'); }
   else if (c[5] && c[5]()) { log(`Challenge lost: ${c[1]}. Your life goes on, though.`, 'bad'); S.chal = null; }
 }
