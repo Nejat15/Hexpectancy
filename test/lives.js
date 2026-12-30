@@ -1,5 +1,5 @@
 // Plays thousands of whole lives, half of them badly, and checks every event, ending and number on the way.
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'fate.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'countries.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'fate.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const N = +process.env.LIVES || 60, OLD = fs.existsSync(__dirname + '/old-saves.json') ? JSON.parse(fs.readFileSync(__dirname + '/old-saves.json')) : [];
 const out = new Function('N', 'OLD', src + `
 const bad = [], used = new Set(), PCHK = [], didIt = new Set();
@@ -12,7 +12,7 @@ const OKFX = new RegExp('^((h|m|w|l|s|c|k|p|f|v|\\\\$|clan|riv|kid|me|nb|pet|rs|
 const chk = (e, w) => (e || '').split(' ').forEach(t => { if (t && !OKFX.test(t)) bad.push('unknown change ' + t + ' in ' + w); });
 PCHK.forEach(([e, w]) => chk(e, w));
 EV.forEach(e => { const X = e[5] || {}; if (X.town && !KIND[X.town] || X.nb && !NB[X.nb]) bad.push('no such place ' + e[3]); for (const g of JSON.stringify(e).match(/give:\\w+/g) || []) if (!ING[g.slice(5)]) bad.push('no ingredient ' + g); if (JSON.stringify(e).includes('{pet}') !== !!X.pet || JSON.stringify(e).includes('{child}') !== !!X.kid) bad.push('missing condition ' + e[3]); if (!'*+'.includes(e[0]) && !SP[e[0]]) bad.push('no creature ' + e[0]); if (e[1] > e[2]) bad.push('impossible age ' + e[3]); e[4].forEach(c => c[1].forEach(o => { if (o.length !== 3) bad.push('odd outcome in ' + e[3]); chk(o[2], e[3]); })); });
-for (const k in SP) { POW[k].forEach(p => p[3].forEach(o => chk(o[2], k + ' ' + p[0]))); if (!CLAN[k] || !NAMES.last[k] || SP[k].homes.length !== 4 || !JOBS.some(j => j[5] === k)) bad.push('something is missing for ' + k); }
+for (const k in SP) { POW[k].forEach(p => p[3].forEach(o => chk(o[2], k + ' ' + p[0]))); if (!CLAN[k] || SP[k].homes.length !== 4 || !JOBS.some(j => j[5] === k)) bad.push('something is missing for ' + k); }
 const all = JSON.stringify(EV); EV.forEach(e => { if (e[5] && e[5].if && !all.includes('flag:' + e[5].if)) bad.push('nothing leads to ' + e[5].if); if (e[5] && e[5].from > (e[5].to || 9999)) bad.push('impossible years ' + e[3]); });
 if (Object.keys(EVID).length !== EV.length) bad.push('two events share a text');
 if ((all + JSON.stringify(POW)).replace(/\\{(friend|rival|town|love|child|age|pet|baker|vicar|widow|landlord|constable)\\}/g, '').replace(/\\{[^{}|]*\\|[^{}|]*\\}/g, '').match(/"[^"]*[{][^"\\[]*[|][^"]*"/)) bad.push('a broken {now|then}');
@@ -85,7 +85,7 @@ const years = []; let rewinds = 0; const lines = []; let trips = 0, gens = 0, le
 for (const mode of ['idle', 'active']) for (const sp of [...Object.keys(SP), 'half']) {
   const ages = [], golds = []; let hunters = 0, span = 0;
   for (let n = 0; n < N; n++) {
-    const a = sp === 'half' ? pick(KINDS) : sp, b = sp === 'half' ? pick(KINDS.filter(k => k !== a)) : ''; newLife(a, { sp2: b, y0: pick(STARTS), chal: chance(.5) ? pick(CHAL)[0] : null, weave: chance(.15) ? { h: rnd(101), w: rnd(101), l: rnd(101), s: rnd(101), land: pick(LANDS)[0], royal: chance(.5), gold: chance(.5) } : null }); span = spanS();
+    const a = sp === 'half' ? pick(KINDS) : sp, b = sp === 'half' ? pick(KINDS.filter(k => k !== a)) : ''; newLife(a, { sp2: b, y0: pick(STARTS), chal: chance(.5) ? pick(CHAL)[0] : null, weave: chance(.15) ? { h: rnd(101), w: rnd(101), l: rnd(101), s: rnd(101), royal: chance(.5), gold: chance(.5) } : null }); span = spanS();
     for (let g = 0; g < 4; g++) {
       let guard = 0; while (!S.dead && guard++ < 4000) { if (chance(.05) && !S.ev && !S.dead) years.push(JSON.stringify(S)); turn(mode); } if (!S.dead) throw Error('immortal ' + sp);
       if (S.dead && chance(.15) && S.age > 20 && years.length) { finish(); const g = META.graves.length, l = META.lives, x = pick(years); rewind(x); rewinds++; if (S.dead || !S.wound || META.lives !== l - 1 || g < 40 && META.graves.length !== g - 1) bad.push('the clock went back wrong'); sane('rewound'); guard = 0; while (!S.dead && guard++ < 4000) turn(mode); } years.length = 0;

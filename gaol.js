@@ -11,7 +11,7 @@ const MATES = [ // who they are, what they're in for, what a year of their compa
 const WARDERS = ['Mr Crumb', 'Mrs Latch', 'Mr Oakum', 'Miss Turnkey', 'Old Bolt', 'Mr Grieve'];
 const SLIP = { ghost: [.2, 'You had forgotten that you could walk through walls. It had been that sort of year.'], djinn: [.15, 'You went under the door as smoke, and put yourself together again in the lane.'], skeleton: [.15, 'You passed yourself out between the bars, a piece at a time. Your head went last, giving directions.'], fae: [.08, 'You asked the lock very nicely. It had never been asked.'], vampire: [.08, 'You left as a bat, badly, by the kitchen flue.'], mer: [.05, 'You went out with the bathwater.'], troll: [.05, 'You went through the wall. You had not noticed that it was a wall.'] };
 function pen() { return S.pen = S.pen || { y: 0, rs: 15, wd: 30, dig: 0, app: 0, w: pick(WARDERS), mate: newMate() }; }
-function newMate() { const i = rnd(MATES.length), sp = pick([...KINDS, 'human']); return { i, n: pick(sp === 'human' ? NAMES.human : NAMES.first), sp, a: Math.round(spanOf(sp) * (.25 + Math.random() * .3)) + 6, r: between(25, 45) }; }
+function newMate() { const i = rnd(MATES.length), sp = pick([...KINDS, 'human']); return { i, n: firstName(''), sp, a: Math.round(spanOf(sp) * (.25 + Math.random() * .3)) + 6, r: between(25, 45) }; }
 const mateLine = m => pick(MATES[m.i][3]).replace(/\{n\}/g, m.n);
 const cutTerm = n => { S.jail = Math.max(0, S.jail - n); return !S.jail; };
 function leaveGaol(how) { // the one way out, however it happened

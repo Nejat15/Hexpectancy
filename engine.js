@@ -3,10 +3,10 @@ let S = null;                                   // the current life, plain JSON
 let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {}, relics: {}, rec: {}, daily: {}, park: null };   // kept between lives
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], between = (a, b) => a + rnd(b - a + 1);
 const chance = p => Math.random() < p, clamp = v => Math.max(0, Math.min(100, Math.round(v)));
-const gold = n => (Math.round(n) || 0).toLocaleString('en-GB') + ' gold';
+const gold = n => money(n);
 const cap = t => t[0].toUpperCase() + t.slice(1);
 const year = () => S.y0 + S.age + (S.af ? S.af.y : 0), era = () => S ? eraOf(year()) : 3;
-const tx = t => String(t == null ? '' : t).replace(/\{town\}/g, () => S ? S.town : 'town').replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (m, now, then) => era() >= 3 ? now : then);   // {bus|cart}
+const tx = t => String(t == null ? '' : t).replace(/\{town\}/g, () => S ? S.town : 'town').replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (m, now, then) => era() >= 3 ? now : then).replace(/\b(\d[\d,]*) gold\b/g, (m, n) => S && era() >= 3 ? money(+n.replace(/,/g, '')) : m).replace(/\b([Vv])icar\b/g, (m, v) => { const c = S ? landHere().clergy : 'vicar'; return v === 'V' ? cap(c) : c; }).replace(/\bchurch hall\b/g, () => S && landHere().clergy === 'caretaker' ? 'community hall' : 'church hall').replace(/\bchurch\b/g, () => S && landHere().clergy === 'caretaker' ? 'old hall' : 'church');   // {bus|cart}, 600 gold in the money of the country, and somebody to look after the big old building
 const spanOf = sp => sp === 'human' ? 82 : SP[sp].span;
 const spName = sp => sp === 'human' ? 'Human' : SP[sp].n;
 const spanP = p => p.sp2 ? Math.round((spanOf(p.sp) + spanOf(p.sp2)) / 2) : spanOf(p.sp), spanS = () => spanP(S);
@@ -23,19 +23,19 @@ function log(t, c) {
 }
 function rolled(outs) { let t = 0; outs.forEach(o => t += o[0]); let r = Math.random() * t; for (const o of outs) if ((r -= o[0]) < 0) return o; return outs[0]; }
 
-// the lists of names go hers, his, hers, his, and end with some that are anybody's
-const nameFor = (role, sp) => { const L = sp === 'human' ? NAMES.human : NAMES.first, w = /mother|inlaw/.test(role) ? 0 : /father/.test(role) ? 1 : -1; return pick(w < 0 ? L : L.filter((_, i) => i % 2 === w || i > 35)); };
+const nameFor = role => { const pr = /mother|inlaw/.test(role) ? 'she' : /father/.test(role) ? 'he' : ''; return [firstName(pr, /mother|father|parent|sibling|child|cousin/.test(role) ? landHere() : abroad1()), pr]; };
 function person(role, sp, age, r) {
-  return { id: S.nid++, n: nameFor(role, sp), ln: pick(NAMES.last[sp].split(' ')), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
+  const [n, pr] = nameFor(role); return { id: S.nid++, n, ln: lastName(pr), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
 }
 const living = (...roles) => S.ppl.filter(p => p.alive && roles.includes(p.role));
 const partner = () => living('partner', 'spouse')[0];
 
 function newLife(sp, o = {}) {
+  const ct = Object.hasOwn(COUNTRY, o.ct || '') ? o.ct : someLand(sp), C = COUNTRY[ct], pr = o.pr || (chance(.06) ? 'they' : pick(['she', 'he']));
   S = {
-    v: 2, sp, sp2: o.sp2 && o.sp2 !== sp && o.sp2 !== 'human' && sp !== 'human' ? o.sp2 : '', y0: o.y0 || 2000, s2: between(65, 90), st: {}, clan: null, hl: [], o: {}, biz: [], off: 0, tw: {}, bag: {}, pot: {}, cn: null, mayor: null, pen: null, af: null, chal: o.chal || null, line: o.line || 'l' + Date.now().toString(36) + rnd(1e6).toString(36), n: o.n || pick(sp === 'human' ? NAMES.human : NAMES.first), ln: o.ln || pick(NAMES.last[sp].split(' ')), pr: o.pr || pick(['she', 'he', 'they']), town: o.town || pick(TOWNS),
+    v: 2, sp, sp2: o.sp2 && o.sp2 !== sp && o.sp2 !== 'human' && sp !== 'human' ? o.sp2 : '', y0: o.y0 || someYear(), s2: between(65, 90), st: {}, clan: null, hl: [], o: {}, biz: [], off: 0, tw: {}, bag: {}, pot: {}, cn: null, mayor: null, pen: null, af: null, chal: o.chal || null, line: o.line || 'l' + Date.now().toString(36) + rnd(1e6).toString(36), n: o.n || firstName(pr, C), ln: o.ln ? lnFor(o.ln, pr) : lastName(pr, C), pr, ct, town: C.c.includes(o.town) ? o.town : someCity(ct),
     age: 0, h: between(70, 100), m: between(60, 95), w: between(20, 90), l: between(20, 90), s: between(65, 90), c: between(75, 95), k: 0, gold: 0,
-    ppl: [], log: [], used: {}, seen: {}, flags: {}, items: [], job: null, deg: 0, uni: 0, grade: between(45, 75), home: -1, jail: 0, ail: null, ev: null, dead: null, fresh: [], nid: 1, look: rnd(1e6), gen: o.gen || 1
+    ppl: [], log: [], used: {}, seen: {}, flags: {}, items: [], job: null, deg: 0, uni: 0, grade: between(45, 75), home: -1, jail: 0, ail: null, ev: null, dead: null, fresh: [], nid: 1, look: Number.isFinite(o.look) ? o.look : rnd(1e6), gen: o.gen || 1
   };
   modInit();
   for (const d of DEST) if (setDone(d)) { const [k, v] = d.perk; if (k === 'gold') S.gold += v; else if (k === 'k') S.k += v; else S[k] = clamp(S[k] + v); }   // full sets in the cabinet
@@ -46,7 +46,7 @@ function newLife(sp, o = {}) {
     if (chance(.45)) { const p = person('sibling', sp, between(1, 9)); p.ln = S.ln; p.sp2 = S.sp2; S.ppl.push(p); }
     log(pick(SP[sp].born));
     const [a, b] = S.ppl;
-    log(`Your name is ${S.n} ${S.ln}. Your parents are ${a.n} and ${b.n}, ${S.sp2 ? `${art(spName(sp))} and ${art(spName(S.sp2))}` : 'both ' + plural(sp)}, living quietly in ${S.town}.`);
+    log(`Your name is ${S.n} ${S.ln}. Your parents are ${a.n} and ${b.n}, ${S.sp2 ? `${art(spName(sp))} and ${art(spName(S.sp2))}` : 'both ' + plural(sp)}, living quietly in ${S.town}, in ${inThe(S.ct)}.${isHuman() ? '' : ' Next door think that you’re a perfectly ordinary family. Keep it that way.'}`);
     log(`The year is ${S.y0}. ${ERAS[era()][2]}`);
     if (o.weave && !o.chal) weave(o.weave); else if (!o.daily && !o.chal && !META.intro && chance(.025)) crownOn(1);   // somebody has to be
   }
@@ -91,7 +91,7 @@ function fx(str, ctx) {
 }
 function addFriend() {
   if (living('friend').length > 7) return null;
-  const sp = chance(.45) ? 'human' : pick(KINDS);
+  const sp = chance(.72) ? 'human' : pick(KINDS);
   const p = person('friend', sp, S.age < 18 ? Math.max(3, S.age + between(-1, 1)) : between(18, Math.round(spanOf(sp) * .6)), between(45, 70) + (line().rep >= 45 ? 8 : 0));
   S.ppl.push(p); log(`You made a friend: ${p.n}, ${art(spName(p.sp))}.`, 'good'); return p;
 }
@@ -121,7 +121,7 @@ function heirs() { if (S.daily) return []; const L = r => S.ppl.filter(p => p.ro
 function playHeir(id) {
   const old = S, k = old.ppl.find(p => p.id === id), kids = heirs();
   const share = Math.round(willShare(old, id, kids));
-  newLife(k.sp, { heir: 1, sp2: k.sp2, y0: old.y0 + old.age + (old.af ? old.af.y : 0) - k.a, chal: old.chal && chal(old.chal) && !Object.keys(chal(old.chal)[3]).length ? old.chal : null, line: old.line, n: k.n, ln: old.ln, town: old.town, gen: old.gen + 1 });
+  newLife(k.sp, { heir: 1, sp2: k.sp2, y0: old.y0 + old.age + (old.af ? old.af.y : 0) - k.a, chal: old.chal && chal(old.chal) && !Object.keys(chal(old.chal)[3]).length ? old.chal : null, line: old.line, n: k.n, ln: old.ln, ct: old.ct, town: old.town, gen: old.gen + 1 });
   S.age = k.a; S.gold = share; S.look = k.id * 7919 + old.look; S.home = k.a >= 18 && k.sp === old.sp ? old.home : -1;
   const grand = k.role === 'grandchild' ? 'grand' : '', role = grand + (old.pr === 'he' ? 'father' : old.pr === 'she' ? 'mother' : 'parent');
   S.ppl.push({ id: S.nid++, n: old.n, ln: old.ln, role, sp: old.sp, sp2: old.sp2, a: old.age, r: k.r, alive: false, knows: true });
@@ -211,7 +211,7 @@ function ageUp(quiet) {
   if (S.h <= 0) return die(S.ail ? `succumbed to ${S.ail.n}` : 'came to an end after one scrape too many');
   if ((S.c <= 0 || S.age >= 16 && S.c < 22 && chance((24 - S.c) / 75)) && !S.jail) {
     if (S.age < 16) { const from = S.town; fx('moved'); S.st.moves--; S.c = 65; if (!line().ban.includes(from)) line().ban.push(from); S.ppl = S.ppl.filter(p => p.role !== 'friend'); log('People were talking, so your family packed up overnight. You left your friends behind.', 'bad'); S.m = clamp(S.m - 12); }
-    else { S.st.hunters = (S.st.hunters || 0) + 1; S.ev = { hunter: 1, n: isHuman() ? pick(NAMES.first) : pick(NAMES.human) + ' ' + pick(['Van der Post', 'Stakeham', 'Purewell', 'Silverton']) }; return; }
+    else { S.st.hunters = (S.st.hunters || 0) + 1; S.ev = { hunter: 1, n: isHuman() ? firstName('') : (p => firstName(p) + ' ' + lastName(p))(pick(['she', 'he'])) }; return; }
   }
   if (S.que.length && !S.jail) { S.ev = S.que.shift(); return; }
   if (S.age >= 18 && !S.jail && chance(7 / spanS() * (quiet ? .7 : 1)) && (S.ev = drawPeril())) return;
@@ -231,6 +231,11 @@ EV.forEach((e, i) => { EVID[evKey(e[3])] = i; });
 const NEEDS = EV.map(e => { const t = JSON.stringify(e); return { f: t.includes('{friend}'), r: t.includes('{rival}'), v: t.includes('{love}') }; });
 function mend() { // a save from an earlier version
   mendMeta(); if (!S) return;
+  if (!Object.hasOwn(COUNTRY, S.ct || '')) {                             // from before the game was set on Earth
+    S.ct = WASLAND[S.ld && S.ld.at] || 'GB'; S.ld = undefined; const to = t => WASTOWN[t] || t; S.tw = Object.fromEntries(Object.entries(S.tw || {}).map(([t, T]) => [to(t), T])); if (S.mayor) S.mayor = to(S.mayor); S.town = to(S.town); if (!COUNTRY[S.ct].c.includes(S.town)) { S.town = someCity(S.ct); S.mayor = null; }
+    if (S.y0 && !S.dead && !S.af) log(`You have looked at a map, properly, for the first time. It turns out that this is ${S.town}, in ${inThe(S.ct)}.`);
+  }
+  if (!COUNTRY[S.ct].c.includes(S.town)) S.town = COUNTRY[S.ct].c[0];
   modInit(); if (S.ev && S.ev.q) { if (!goodQ(S.ev)) S.ev = null; }
   else if (S.ev && S.ev.peril) { if (!perilOf(S.ev.peril)) S.ev = null; }
   else if (S.ev && S.ev.trip) { if (!destOf(S.ev.trip) || !Array.isArray(S.ev.order)) S.ev = null; }
@@ -349,7 +354,7 @@ const buyItem = id => act('', () => { const it = ITEMS.find(x => x[0] === id); S
 const suitAge = (sp, x) => Math.max(18, Math.min(S.age, 32) - between(0, 5), Math.min(Math.round(spanOf(sp) * .7), Math.round(spanOf(sp) * x) + between(-3, 5)));   // near enough to you, whatever you both are
 const findLove = () => act('love', () => {
   if (chance(.2)) { fx('m-4'); return 'You went on six bad dates. One was with a coat stand.'; }
-  const sp = chance(.5) ? 'human' : chance(.4) ? S.sp : pick(KINDS);
+  const sp = chance(.7) ? 'human' : chance(.4) ? S.sp : pick(KINDS);
   const x = body() / spanS(), a = suitAge(sp, x);
   const p = person('partner', sp, a, between(45, 65) + Math.round(S.l / 10)); S.ppl.push(p); fx('m+12');
   return `You started seeing ${p.n}, ${art(spName(sp))} aged ${a}.${sp === 'human' && !isHuman() ? ' They don’t know what you are.' : ''}`;
@@ -367,7 +372,7 @@ const rel = (id, what) => {
       case 'teach': case 'spoil': return familyAct[what](p);
       case 'tease': case 'trip': case 'duel': case 'peace': return rivalAct[what](p);
       case 'argue': add(-between(10, 22)); fx('m-3'); return `You argued with ${N} about something that happened in ${between(1, 9)}00 BC.`;
-      case 'ask': { if (p.r > 55 && chance(.7)) { const g = between(1, 8) * 100; S.gold += g; add(-6); return `${N} slipped you ${gold(g)}.`; } add(-6); return `${N} said gold doesn’t grow on trees. In fact, one of the trees disagrees.`; }
+      case 'ask': { if (p.r > 55 && chance(.7)) { const g = between(1, 8) * 100; S.gold += g; add(-6); return `${N} slipped you ${gold(g)}.`; } add(-6); return `${N} said money doesn’t grow on trees. In fact, one of the trees disagrees.`; }
       case 'tell': {
         p.knows = true; fx('m+4');
         if (chance(.3 + p.r / 140)) { add(18); if (/partner|spouse/.test(p.role)) award('truth'); return `You told ${N} what you are. There was a long silence, then: “That explains the ${pick(['curtains', 'cellar', 'howling', 'smell', 'hours you keep'])}.”`; }

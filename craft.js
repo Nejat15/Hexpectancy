@@ -36,7 +36,7 @@ const craftAct = {
 ACH.push(['brew', 'It’s alive', 'Brew something that works'], ['book', 'The whole book', 'Discover every recipe']);
 
 // ---- beasts: name, price of an egg or pup (0 = not sold), how long it lives, what it's good for, one line
-const PERK = { fetch: 'Finds ingredients', guard: 'Guards your cover', mount: 'Helps on expeditions', gold: 'Brings home gold', mood: 'Good company' };
+const PERK = { fetch: 'Finds ingredients', guard: 'Guards your cover', mount: 'Helps on expeditions', gold: 'Brings home money', mood: 'Good company' };
 const BEAST = {
   raven: ['Raven', 900, 40, 'fetch', 'Steals beautifully'], hound: ['Hellhound', 3500, 60, 'guard', 'Warm to sit next to'], gryphon: ['Gryphon', 14000, 120, 'mount', 'Half eagle, half opinion'], kelpie: ['Kelpie', 8000, 150, 'mount', 'Never quite dry'], moth: ['Moth the size of a door', 1200, 30, 'mood', 'Loves you, and lamps'], mimic: ['Mimic', 6000, 200, 'gold', 'Do not put your hand in it'], wisp: ['Will-o’-the-wisp', 2200, 90, 'mount', 'Knows the way, not always yours'],
   newt: ['Salamander', 2600, 50, 'fetch', 'Sleeps in the grate'], basilisk: ['Basilisk chick', 9000, 180, 'guard', 'Wears tiny dark glasses'], snail: ['Castle snail', 1500, 300, 'mood', 'Somebody lives in there'], kraken: ['Teacup kraken', 5000, 220, 'gold', 'Good with small change'], phoenix: ['Phoenix', 0, 100, 'mood', 'Dies often, and well'], stag: ['Moon stag', 0, 240, 'fetch', 'You didn’t find it. It let you'], own: ['Family pet', 300, 0, 'mood', 'One of your own kind’s favourites']

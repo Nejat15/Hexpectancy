@@ -5,7 +5,7 @@ const MODS = [], mod = m => MODS.push(m), SC = {}, HAS = {}, FX = {}, SHOW = {},
 const modInit = () => { for (const m of MODS) if (m.k) { let good = false; try { good = S[m.k] !== undefined && !!m.ok(S[m.k]); } catch (e) {} if (!good) S[m.k] = m.init(); } };
 const modRun = (h, ...a) => { for (const m of MODS) { if (h === 'year' && S.dead) return; if (m[h]) m[h](...a); } };
 const isN = Number.isFinite, isT = v => typeof v === 'string', inR = (v, a, b) => isN(v) && v >= a && v <= b, isO = v => !!v && typeof v === 'object' && !Array.isArray(v), isP = p => isO(p) && isT(p.n) && Object.hasOwn(SP, p.sp) && inR(p.r, 0, 100);
-const did = k => !!S.used[k], adult = () => S.age >= 18, someone = (r = between(35, 60)) => { const sp = chance(.4) ? 'human' : pick(KINDS); return { n: pick(sp === 'human' ? NAMES.human : NAMES.first), sp, r }; };
+const did = k => !!S.used[k], adult = () => S.age >= 18, someone = (r = between(35, 60)) => { const sp = chance(.78) ? 'human' : pick(KINDS); return { n: firstName(''), sp, r }; };
 // one line of a menu. fn does the thing and returns what to say. o: sub, cost, key (once a year), off, end, bar, h (a heading before it)
 function it(t, fn, o = {}) {
   const off = !!o.off || !!o.key && did(o.key) || !!o.cost && S.gold < o.cost;
@@ -32,5 +32,5 @@ const qChoose = (ev, i) => { const Q = QEV[ev.q], c = Q.c(ev); log(Q.t(ev)); con
 
 // ---- somebody new, for the matchmaker and for nights out
 const TRAITS = ['collects doorknobs', 'has read everything, once', 'is allergic to Tuesdays', 'was raised by geese', 'owns a boat, or says so', 'can whistle in two directions', 'laughs before the joke', 'has never lost at dominoes, and will tell you', 'cries at weddings, and at furniture', 'has an excellent aunt', 'keeps bees, somewhere on them', 'is on speaking terms with the sea'];
-const card = kind => { const sp = kind === 'human' ? 'human' : kind === 'own' ? S.sp : chance(.35) ? 'human' : pick(KINDS), x = body() / spanS(), a = suitAge(sp, x); return { n: pick(sp === 'human' ? NAMES.human : NAMES.first), sp, a, r: between(40, 62), t: rnd(TRAITS.length), rich: kind === 'rich' ? between(20, 90) * 1000 : 0, roy: kind === 'royal' ? 1 : 0 }; };
+const card = kind => { const sp = kind === 'human' ? 'human' : kind === 'own' ? S.sp : chance(.65) ? 'human' : pick(KINDS), x = body() / spanS(), a = suitAge(sp, x); return { n: firstName(''), sp, a, r: between(40, 62), t: rnd(TRAITS.length), rich: kind === 'rich' ? between(20, 90) * 1000 : 0, roy: kind === 'royal' ? 1 : 0 }; };
 const suitor = c => { c = c || card('any'); const p = person('partner', c.sp, c.a, Math.min(100, c.r + Math.round(S.l / 10))); p.n = c.n; if (c.rich) p.rich = c.rich; if (c.roy) p.roy = 1; return p; };

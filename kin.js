@@ -29,7 +29,7 @@ Object.assign(NAMES.last, { troll: 'Boulderby Underbridge Mossback Cragg-Hewitt 
 Object.assign(POW, {
   troll: [
     ['Sit under the bridge', 'Restores grit', 5, [[1, 'You sat. Water went by. It was all very satisfactory.', 's+24 m+2']]],
-    ['Charge a toll', 'Gold, or a goat', 10, [[4, 'They paid. One of them said “thank you”.', '$+450 s+3 me-1'], [1, 'It was three goats, of increasing size. You know how that one ends.', 'h-9 m-3']]],
+    ['Charge a toll', 'Money, or a goat', 10, [[4, 'They paid. One of them said “thank you”.', '$+450 s+3 me-1'], [1, 'It was three goats, of increasing size. You know how that one ends.', 'h-9 m-3']]],
     ['Eat a boulder', 'Health', 8, [[3, 'It wanted salt.', 'h+13 s+4'], [1, 'It was somebody’s uncle. He has been very nice about it.', 'h+6 k-4']]],
     ['Pass as a hill', 'Protects your cover', 13, [[4, 'A family had a picnic on you. They left the good end of the pie.', 'c+21 m+4'], [1, 'You were marked for quarrying.', 'c-6 h-5']]],
     ['Ask travellers a riddle', 'You mostly want the answer', 15, [[3, 'Nobody got it. Nor have you, yet.', 'w+3 m+9 s+4'], [1, 'A small girl got it at once. You let her ride on your shoulders.', 'k+8 m+10 c-5']]]
@@ -46,7 +46,7 @@ Object.assign(POW, {
     ['Grant a wish', 'The trick is in the wording', 14, [[3, 'He wished to be rich. He is called Rich now. He has taken it very well.', 's+6 m+10 k-4 $+500'], [2, 'She wished for her sister to be well. You did it exactly as she meant it.', 'k+13 m+9 s-6'], [1, 'He wished for you to be polite. It lasted a month.', 'm-7 k+3']]],
     ['Become the weather', 'Large, grey and hard to describe', 13, [[4, 'You rained on a wedding, gently, and only for the photograph.', 'm+12 s-4'], [1, 'You were forecast.', 'c-12 m+4']]],
     ['Appear to be a person', 'Protects your cover', 15, [[4, 'Two legs, one hat, no smoke. Nobody looked twice.', 'c+20 s-7'], [1, 'You got the number of elbows wrong.', 'c-11 s-5']]],
-    ['Wish something for yourself', 'It isn’t allowed. It isn’t exactly forbidden', 20, [[2, 'You asked for gold. It came in very small coins.', '$+3500 k-2'], [2, 'You asked for company, and there was a knock.', 'friend m+8'], [1, 'You asked to know why. You have been lying down since.', 'w+6 m-10']]]
+    ['Wish something for yourself', 'It isn’t allowed. It isn’t exactly forbidden', 20, [[2, 'You asked for money. It came in very small coins.', '$+3500 k-2'], [2, 'You asked for company, and there was a knock.', 'friend m+8'], [1, 'You asked to know why. You have been lying down since.', 'w+6 m-10']]]
   ],
   yeti: [
     ['Roll in fresh snow', 'Restores frost', 5, [[1, 'Both sides, twice, and once more for luck.', 's+25 m+4']]],

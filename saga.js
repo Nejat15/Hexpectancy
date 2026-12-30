@@ -92,7 +92,7 @@ function inherit(old) { // what a family leaves its next member, apart from the 
   if (old.clan && old.clan.r > 1 && old.sp === S.sp && S.age >= 18) { S.clan = { r: Math.min(2, old.clan.r - 1), st: 40, pow: old.clan.pow }; log(`${cap(clanName())} has kept ${old.n}’s place for you, two seats further down.`); }
   modRun('heir', old);
 }
-const newTown = () => { let T = TOWNS.filter(t => t !== S.town && !line().ban.includes(t)); if (!T.length) { line().ban = []; T = TOWNS.filter(t => t !== S.town); } return pick(T); };
+const newTown = () => { const C = landHere().c; let T = C.filter(t => t !== S.town && !line().ban.includes(t)); if (!T.length) { line().ban = []; T = C.filter(t => t !== S.town); } return pick(T); };
 
 // ---- challenges: id, name, what to do, how to be born for it, won?, lost?
 const lvl = (id, n) => !!S.job && S.job.id === id && S.job.lv >= n;

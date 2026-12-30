@@ -49,7 +49,7 @@ function bornAgain(sp) { // a fresh start, with something of the old one in it
   log(`You have the feeling that you have done this before. You looked round the room for ${old.n}. You do not know anybody called ${old.n}.`, 'good'); return S;
 }
 function comeBack() { // the same life, on the other side of the wallpaper
-  const old = S, A = old.af, ppl = old.ppl; newLife('ghost', { heir: 1, y0: old.y0, n: old.n, ln: old.ln, pr: old.pr, town: old.town, line: old.line, gen: old.gen + 1 });
+  const old = S, A = old.af, ppl = old.ppl; newLife('ghost', { heir: 1, y0: old.y0, n: old.n, ln: old.ln, pr: old.pr, ct: old.ct, town: old.town, line: old.line, gen: old.gen + 1 });
   Object.assign(S, { age: old.age + A.y, w: old.w, l: old.l, k: old.k, m: clamp(50 + A.pc / 3), s: 80, c: 70, items: [...old.items], hl: [...(old.hl || [])], tw: old.tw || {}, bag: old.bag || {}, pot: old.pot || {}, o: old.o || {}, look: old.look, deg: old.deg, seen: old.seen, nid: old.nid, ppl: ppl.map(p => ({ ...p, knows: p.alive ? true : p.knows })) }); S.off = S.age - 18; for (const m of MODS) if (m.k && !['cr', 'cl', 'wk', 'que'].includes(m.k)) S[m.k] = old[m.k]; modInit(); S.st = { again: 1, turned: 1 };
   award('back'); log(`You came back, as a ghost, ${A.y < 2 ? 'before the flowers had gone over' : `after ${A.y} years`}. The house looks smaller. Somebody has moved your chair.`, 'good'); const L = living('spouse', 'child', 'friend', 'sibling')[0]; if (L) log(`${L.n} looked straight at you. “There you are,” they said. “I’d wondered when you’d stop knocking things over and just come in.”`); return S;
 }
