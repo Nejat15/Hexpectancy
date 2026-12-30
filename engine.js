@@ -75,7 +75,7 @@ function fx(str, ctx) {
       else if (k === 'kid') { const p = ctx && ctx.kid && S.ppl.find(p => p.id === ctx.kid); if (p) p.r = clamp(p.r + v); }
       else if (k === 'riv') { const p = living('rival')[0]; if (p) p.r = clamp(p.r + v); }
       else if (k === 'v') { const p = partner(); if (p) p.r = clamp(p.r + v); }
-      else { S[k] = clamp(S[k] + (k === 'm' && v > 0 && S.m > 65 ? v * .5 : v)); if (k === 'h' && S.age < 13) S.h = Math.max(12, S.h); }
+      else { S[k] = clamp(S[k] + (k === 'm' && v > 0 && S.m > 65 ? v * .5 : v)); if (k === 'h' && S.age < 13) S.h = Math.max(12, S.h); if (k === 'c' && v <= -8 && chance(.2)) slip(); }
       continue;
     }
     const [k, v] = tok.split(':');
@@ -151,8 +151,8 @@ function ageUp(quiet) {
   // body and secrets
   const drain = d => (quiet ? d * .25 : d * (.7 + Math.random() * .6)) * (S.sp2 ? .75 : 1);
   if (S.age >= 9) { S.s = clamp(S.s - drain(D.drain)); if (D2) S.s2 = clamp(S.s2 - drain(D2.drain)); }
-  S.c = clamp(S.c + (S.items.includes('cloak') ? 3 : 0) + (S.age < 18 ? 1 : 0) - (S.age > 25 && spanS() > 150 ? 1.6 : S.age > 17 ? .6 : 0) * (quiet ? .7 : 1) - (S.job ? jobDef(S.job.id)[3] * .8 : 0));
-  if (S.age > 30 && S.c < 35 && chance(.4)) log(spanS() > 150 ? 'People have noticed that you never look any older. Consider moving town.' : isHuman() ? 'Things in the dark have started to talk about you. Consider moving town.' : 'People have started to talk about you. Consider moving town.', 'bad');
+  S.c = clamp(S.c + (S.items.includes('cloak') ? 3 : 0) + (S.age < 18 ? 1 : 0) - (S.age > 25 && spanS() > 150 ? .9 : S.age > 17 ? .6 : 0) * (quiet ? .7 : 1) - (S.job ? jobDef(S.job.id)[3] * .8 : 0));
+  if (S.age > 30 && S.c < 35 && chance(.4)) log(spanS() > 150 ? 'People have noticed something about you. Tidy up, get new papers, or move.' : isHuman() ? 'Things in the dark have started to talk about you. Consider moving town.' : 'People have started to talk about you. Tidy up, or move.', 'bad');
   S.m = clamp(S.m + (50 + Math.max(0, S.home) * 4 - S.m) * .15); if (S.m < 14 && S.age > 12) { S.h = clamp(S.h - 3); if (chance(.5)) log('It has been a grey sort of year. Something nice would do you good.', 'bad'); }
   const old01 = body() / spanS();
   if (old01 > .7) { if (chance(quiet ? .5 : .6)) S.h = clamp(S.h - 1); if (chance(.12)) S.l = clamp(S.l - 1); } else if (S.h < 80) S.h = clamp(S.h + 2);
@@ -230,7 +230,7 @@ const EVID = {}, evKey = t => { let h = 5381; for (let i = 0; i < t.length; i++)
 EV.forEach((e, i) => { EVID[evKey(e[3])] = i; });
 const NEEDS = EV.map(e => { const t = JSON.stringify(e); return { f: t.includes('{friend}'), r: t.includes('{rival}'), v: t.includes('{love}') }; });
 function mend() { // a save from an earlier version
-  mendMeta(); if (!S) return;
+  mendMeta(); if (!S) return; if (!S.y0) S.y0 = new Date().getFullYear() - S.age;    // from before there were years
   if (!Object.hasOwn(COUNTRY, S.ct || '')) {                             // from before the game was set on Earth
     S.ct = WASLAND[S.ld && S.ld.at] || 'GB'; S.ld = undefined; const to = t => WASTOWN[t] || t; S.tw = Object.fromEntries(Object.entries(S.tw || {}).map(([t, T]) => [to(t), T])); if (S.mayor) S.mayor = to(S.mayor); S.town = to(S.town); if (!COUNTRY[S.ct].c.includes(S.town)) { S.town = someCity(S.ct); S.mayor = null; }
     if (S.y0 && !S.dead && !S.af) log(`You have looked at a map, properly, for the first time. It turns out that this is ${S.town}, in ${inThe(S.ct)}.`);
@@ -241,7 +241,6 @@ function mend() { // a save from an earlier version
   else if (S.ev && S.ev.trip) { if (!destOf(S.ev.trip) || !Array.isArray(S.ev.order)) S.ev = null; }
   else if (S.ev && !S.ev.hunter) { if (typeof S.ev.i === 'number') S.ev = EV[S.ev.i] ? { ...S.ev, i: evKey(EV[S.ev.i][3]) } : null; else if (!Object.hasOwn(EVID, S.ev.i)) S.ev = null; }
   S.items = S.items.filter(i => ITEMS.some(x => x[0] === i)); if (S.job && !jobDef(S.job.id)) S.job = null;
-  if (!S.y0) S.y0 = new Date().getFullYear() - S.age;                   // from before there were years
   for (const [k, v] of Object.entries({ sp2: '', s2: 75, st: {}, clan: null, hl: [], o: {}, chal: null, biz: [], off: 0, tw: {}, bag: {}, pot: {}, cn: null, mayor: null, pen: null, af: null })) if (S[k] === undefined || S[k] === null && v !== null) S[k] = v;
   if (S.cn) for (const k of KINDS) if (!Number.isFinite(S.cn.rel[k])) S.cn.rel[k] = between(-15, 25);     // clans that joined later
   if (!S.line) S.line = 'l' + Date.now().toString(36) + rnd(1e6).toString(36);

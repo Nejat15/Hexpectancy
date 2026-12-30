@@ -4,7 +4,7 @@
 <meta name="description" content="Hexpectancy is a life sim about monsters. Be born as one of sixteen creatures, or half of two, anywhere from 1400 to today, and live year by year: school, work, friends, love, powers, expeditions, clans and crime, all while passing as human. Plays offline, on phones and computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#4a2366">
-<meta name="version" content="7a89f39a">
+<meta name="version" content="803af472">
 <meta name="apple-mobile-web-app-title" content="Hexpectancy">
 <link rel="manifest" href="manifest.webmanifest?v=49a8f1a7">
 <link rel="icon" href="icon.png?v=bd6a63f9">
@@ -71,7 +71,7 @@ addEventListener('load', () => { if (!window.started && !/[?&]again=/.test(locat
 #who{position:absolute;inset:auto 0 0;padding:44px 16px 10px;background:linear-gradient(transparent,#000000b8);display:flex;align-items:end;justify-content:space-between;gap:12px}
 #who h2{font-size:clamp(26px,6vw,34px)}#who p{margin:3px 0 0;font-size:16px;line-height:1.25}
 #who strong{font-size:18px;white-space:nowrap;text-align:right}
-#menu{position:absolute;top:10px;right:10px;background:#000000a6;font-size:15px}
+#menu{position:absolute;top:10px;right:10px;background:#000000a6;font-size:15px}#mask{position:absolute;left:10px;bottom:auto;top:calc(clamp(120px,23vh,210px) - 44px);background:#000000a6;font-size:14px;min-height:34px;padding:4px 12px;border-radius:17px;color:#fff}
 #snd2{position:absolute;top:10px;right:84px;background:#000000a6;padding:8px 10px}.snd svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #yr{position:absolute;top:10px;left:10px;background:#000000a6;border-radius:12px;padding:8px 14px;font:700 24px/28px "Grenze Gotisch",Georgia,serif}
 #goal{margin:0;padding:8px 16px 0;font-size:15px;line-height:1.3;font-weight:500}
@@ -100,7 +100,7 @@ addEventListener('load', () => { if (!window.started && !/[?&]again=/.test(locat
 }
 </style>
 <main id="game" hidden>
-  <div id="scene"><div id="art"></div><button id="menu">Menu</button><button class="snd" id="snd2" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button><span id="yr"></span><div id="who"><div><h2 id="nm"></h2><p id="sub"></p></div><strong id="gold"></strong></div></div>
+  <div id="scene"><div id="art"></div><button id="mask" hidden>What you are</button><button id="menu">Menu</button><button class="snd" id="snd2" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h4l5 4v-13l-5 4z" fill="currentColor"/><path d=""/></svg></button><span id="yr"></span><div id="who"><div><h2 id="nm"></h2><p id="sub"></p></div><strong id="gold"></strong></div></div>
   <div id="low"><p id="goal" hidden></p><dl id="bars"></dl></div>
   <div id="log" class="paper" tabindex="0" aria-label="Your life so far" aria-live="polite"></div>
   <div id="tip" role="status" hidden></div>
@@ -151,5 +151,5 @@ textarea{display:block;width:100%;margin:0 0 10px;padding:8px 12px;border-radius
 </style>
 <dialog id="dlg" aria-labelledby="dt"><div id="dh"><h2 id="dt"></h2><button id="dx">Close</button></div><div id="db"></div></dialog>
 
-<script src="data.js?v=d98c9bbe"></script><script src="eras.js?v=0a080012"></script><script src="countries.js?v=d248354a"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=a1ae2a8a"></script><script src="ventures.js?v=fc13a86b"></script><script src="kin.js?v=570dedd8"></script><script src="human.js?v=c3ed49af"></script><script src="town.js?v=46766dab"></script><script src="council.js?v=80a19b5f"></script><script src="craft.js?v=7598ff04"></script><script src="daily.js?v=041626d1"></script><script src="trove.js?v=609d4f21"></script><script src="events.js?v=463b1b34"></script><script src="events2.js?v=904ee1e0"></script><script src="peril.js?v=58b3e557"></script><script src="gaol.js?v=9bddf7c9"></script><script src="after.js?v=b5306266"></script><script src="frame.js?v=d0cd99b7"></script><script src="school.js?v=075d7abd"></script><script src="work.js?v=c709e9a8"></script><script src="law.js?v=ade21deb"></script><script src="callings.js?v=eb1c9a5f"></script><script src="body.js?v=59aeb2f7"></script><script src="things.js?v=71ca28ad"></script><script src="money.js?v=24f39db0"></script><script src="social.js?v=3b873c95"></script><script src="crown.js?v=33e152b9"></script><script src="empire.js?v=ea586133"></script><script src="fate.js?v=c7dfec08"></script><script src="events3.js?v=e0b06086"></script><script src="engine.js?v=3f98e91b"></script><script src="first.js?v=7192cf04"></script><script src="art.js?v=505416e9"></script><script src="places.js?v=60594ceb"></script><script src="sound.js?v=30b829c2"></script><script src="games.js?v=9cdba01d"></script><script src="ui.js?v=2cfd3b5e"></script>
+<script src="data.js?v=d98c9bbe"></script><script src="eras.js?v=0a080012"></script><script src="countries.js?v=d248354a"></script><script src="more.js?v=ebf10ae9"></script><script src="saga.js?v=a1ae2a8a"></script><script src="ventures.js?v=fc13a86b"></script><script src="kin.js?v=570dedd8"></script><script src="human.js?v=c3ed49af"></script><script src="town.js?v=490dfad4"></script><script src="council.js?v=80a19b5f"></script><script src="craft.js?v=7598ff04"></script><script src="daily.js?v=041626d1"></script><script src="trove.js?v=609d4f21"></script><script src="events.js?v=463b1b34"></script><script src="events2.js?v=904ee1e0"></script><script src="peril.js?v=58b3e557"></script><script src="gaol.js?v=9bddf7c9"></script><script src="after.js?v=b5306266"></script><script src="frame.js?v=d0cd99b7"></script><script src="school.js?v=075d7abd"></script><script src="work.js?v=c709e9a8"></script><script src="law.js?v=ade21deb"></script><script src="callings.js?v=eb1c9a5f"></script><script src="body.js?v=59aeb2f7"></script><script src="things.js?v=71ca28ad"></script><script src="money.js?v=24f39db0"></script><script src="social.js?v=3b873c95"></script><script src="crown.js?v=33e152b9"></script><script src="empire.js?v=ea586133"></script><script src="fate.js?v=c7dfec08"></script><script src="hidden.js?v=81190ed0"></script><script src="events3.js?v=e0b06086"></script><script src="engine.js?v=d2cf3c8c"></script><script src="first.js?v=22f3209c"></script><script src="art.js?v=505416e9"></script><script src="places.js?v=60594ceb"></script><script src="sound.js?v=30b829c2"></script><script src="games.js?v=9cdba01d"></script><script src="ui.js?v=5aec0b24"></script>
 </body></html>
