@@ -333,9 +333,8 @@ const life = {
 function crime(i, won) {
   return act('crime', () => {
     const [n, , p, lo, hi, yrs, k] = CRIMES[i]; fx(k); if (won) award('skill');
-    if (won != null ? won : chance(p + (S.w - 50) / 250 + (S.s - 50) / 500)) { const g = between(lo, hi); S.gold += g; fx('c-4 m+5'); if (i === 3) { award('heist'); S.flags.heist = 1; } return `${n}: you got away with ${gold(g)}.`; }
-    if (S.age < 18) { fx('m-8 p-14 c-10'); return `${n}: you were caught and marched home by the ear.`; }
-    fx('c-8'); log(`${n}: you were caught.`, 'bad'); gaol(Math.max(1, between(Math.ceil(yrs / 2), yrs))); return '';
+    if (won != null ? won : chance(p + (S.w - 50) / 250 + (S.s - 50) / 500)) { const g = between(lo, hi); S.gold += g; fx('c-4 m+5 not+' + Math.ceil(yrs * 1.5)); S.st.jobs2 = (S.st.jobs2 || 0) + 1; if (i === 3) { award('heist'); S.flags.heist = 1; } return `${n}: you got away with ${gold(g)}.`; }
+return caught(tx(n), Math.max(1, between(Math.ceil(yrs / 2), yrs)));
   });
 }
 

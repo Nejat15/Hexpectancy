@@ -1,5 +1,5 @@
 // Shows that every challenge can really be won, by playing each one carefully until it is
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const lost = new Function(src + `
 const lost = [];
 const gain = (f, tok) => { const t = f.split(' ').find(x => x.startsWith(tok + '+') || x.startsWith(tok + '-')); return t ? +t.slice(tok.length) : 0; };
@@ -24,7 +24,7 @@ function year1(id) {
   if (id === 'shelf' && S.age >= 18 && S.gold > 5000) { for (const r of REC) if (!(S.pot || {})[r[0]]) { r[2].forEach(k => give(k)); craftAct.brew([...r[2]]); break; } }
   if (id === 'wish' && S.age >= 120) { if (S.k < 70 || S.gold > 900) life.charity(); }
   if (S.dead || !S.chal) return;
-  if (id === 'bank' && S.age >= 25) crime(3, true); if (id === 'three' && S.age >= 25) crime(3);
+  if (id === 'bank' && S.age >= 25) crime(3, true); if (id === 'three' && S.age >= 25) { crime(3, false); if (S.ev && S.ev.q) choose(qView(S.ev).c.length - 1); }
 }
 for (const c of CHAL) { let won = 0, tries = 0; while (!won && tries++ < 400) {
   const need = c[3], keys = KINDS, a = need.sp || (need.y0 ? pick(['dragon', 'gargoyle', 'mummy']) : pick(keys)); newLife(a, { y0: need.y0 || pick(STARTS), sp2: need.half ? pick(keys.filter(k => k !== a)) : '', chal: c[0] });

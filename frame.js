@@ -12,6 +12,7 @@ function it(t, fn, o = {}) {
   return { t, s: o.key && did(o.key) ? 'Done this year' : o.sub, off, end: o.end || (o.cost ? gold(o.cost) : ''), bar: o.bar, h: o.h, game: o.game, run: x => act(o.key || '', () => { if (o.cost) S.gold -= o.cost; return fn(x); }) };
 }
 const go = (t, id, o = {}) => ({ t, s: o.sub, go: id, arg: o.arg, end: o.end, bar: o.bar, off: o.off, h: o.h });   // a line that opens another menu
+FX.fame = () => {};                                     // nobody is famous until there are callings
 const ask = q => { S.ev = q; };                         // a question that needs an answer before anything else: { q: 'trial', ... }
 const FROM = k => a => S.age >= a && opened(k);
 

@@ -1,5 +1,5 @@
 // Plays thousands of whole lives, half of them badly, and checks every event, ending and number on the way.
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const N = +process.env.LIVES || 60, OLD = fs.existsSync(__dirname + '/old-saves.json') ? JSON.parse(fs.readFileSync(__dirname + '/old-saves.json')) : [];
 const out = new Function('N', 'OLD', src + `
 const bad = [], used = new Set(), PCHK = [], didIt = new Set();
@@ -21,7 +21,7 @@ for (let y = 1400; y < 2400; y += 25) for (const k in SP) { S = null; newLife(k,
 const sane = w => { for (const k in S.bag) if (!(S.bag[k] >= 0)) throw Error('bag ' + k); if (S.cn) for (const k in S.cn.rel) if (!(Math.abs(S.cn.rel[k]) <= 100)) throw Error('council ' + k + S.cn.rel[k]); { const T = town(); if (T.nb.length !== 5 || !(T.g >= 0 && T.g <= 100) || !(Math.abs(T.me) <= 100)) throw Error('town ' + JSON.stringify(T)); } if (!Number.isFinite(body())) throw Error('body'); for (const b of S.biz) if (!Number.isFinite(b.rep) || b.lv < 1 || b.lv > 5) throw Error('biz ' + JSON.stringify(b)); for (const k of ['h', 'm', 'w', 'l', 's', 's2', 'c', 'gold', 'k', 'y0', 'age']) if (!Number.isFinite(S[k])) throw Error(w + ': ' + k + ' is ' + S[k]); if (S.gold < 0) throw Error(w + ': gold ' + S.gold); for (const k of ['h', 'm', 'w', 'l', 's', 's2', 'c']) if (S[k] < 0 || S[k] > 100) throw Error(w + ' ' + k + S[k]); if (S.clan && !(S.clan.r >= 0 && S.clan.r <= 5 && S.clan.st >= 0)) throw Error('clan ' + JSON.stringify(S.clan)); for (const p of S.ppl) if (!Number.isFinite(p.r) || !Number.isFinite(p.a)) throw Error(w + ' person ' + JSON.stringify(p)); };
 const texts = () => S.log.map(g => g.l.map(x => x[0]).join(' ')).join(' ');
 // press the buttons in the menus that are written as data (SC, see frame.js), as the page would
-const ROOTS = { school: () => S.age < 18, job: () => !!S.job, gigs: () => S.age >= 18, parttime: () => S.age >= 18, crow: () => S.age >= 18, uni: () => S.age >= 18 };
+const ROOTS = { suits: () => S.age >= 18, newts: () => S.age >= 18 && !isHuman(), crimes: () => S.age >= 10, papers: () => S.age >= 18, school: () => S.age < 18, job: () => !!S.job, gigs: () => S.age >= 18, parttime: () => S.age >= 18, crow: () => S.age >= 18, uni: () => S.age >= 18 };
 const pressed = new Set(), good4 = w => { for (const m of MODS) if (m.k && !m.ok(JSON.parse(JSON.stringify(S[m.k])))) throw Error('unsound ' + m.k + ' after ' + w + ' ' + JSON.stringify(S[m.k]).slice(0, 300)); };
 const clearEv = () => { let g = 0; while (S.ev && !S.dead && g++ < 9) { const v = eventView(); if (!v.t || v.c.length < 2 || v.c.some(c => !c)) bad.push('odd question ' + JSON.stringify(S.ev)); choose(rnd(v.c.length)); } };
 function poke(n) {
@@ -30,7 +30,7 @@ function poke(n) {
     const R = Object.keys(ROOTS).filter(k => ROOTS[k]()); let id = pick(R), arg;
     for (let s = 0; s < 8; s++) {
       if (!SC[id]) { bad.push('no such menu ' + id); break; } const D = SC[id](arg), T = [D.title, ...D.items.flatMap(x => [x.t, x.s, x.p, x.end, x.h, x.b && x.b[0]])].map(x => x == null ? '' : tx(String(x))).join(' ~ '), m = T.match(/undefined|NaN|\\[object|[{}|]| null|-0 gold|Infinity/); if (m) bad.push('odd menu ' + id + ': …' + T.slice(Math.max(0, m.index - 60), m.index + 40));
-      if (D.back && !SC[D.back] && !['life', 'people', 'work', 'homes'].includes(D.back)) bad.push('no way back from ' + id); for (const x of D.items) if (x.b && !(x.b[1] >= 0 && x.b[1] <= 100) || x.bar != null && !(x.bar >= 0 && x.bar <= 100)) bad.push('odd bar in ' + id + ' ' + JSON.stringify(x));
+      if (D.back && !SC[D.back] && !['life', 'people', 'work', 'homes', 'hall'].includes(D.back)) bad.push('no way back from ' + id); for (const x of D.items) if (x.b && !(x.b[1] >= 0 && x.b[1] <= 100) || x.bar != null && !(x.bar >= 0 && x.bar <= 100)) bad.push('odd bar in ' + id + ' ' + JSON.stringify(x));
       const L = D.items.filter(x => x.t && !x.off); if (!L.length) break; const x = pick(L); if (x.go) { id = x.go; arg = x.arg; continue; }
       const r = x.run(x.game && chance(.6) ? chance(.5) : undefined); pressed.add(id + ': ' + x.t); if (!r) bad.push('nothing happened: ' + id + ' ' + x.t); good4(id + ' ' + x.t); if (S.gold < 0) S.gold < -1 ? bad.push('in the red: ' + id + ' ' + x.t + S.gold) : S.gold = 0; if (S.dead || S.jail || S.ev) break;
     }
@@ -64,7 +64,7 @@ function turn(mode) {
       }
       if (S.c < 35) { life.low(); if (S.gold > 1500 && S.age > 17 && chance(.4)) life.move(); } if (S.ail && S.gold > 600) life.heal();
       if (S.gold > HOMECOST[Math.min(3, S.home + 1)] * 1.5 && S.home < 3) buyHome(S.home + 1);
-      if (S.age >= 18 && chance(.04)) crime(rnd(4), chance(.3) ? chance(.5) : undefined);
+      if (S.age >= 18 && chance(.04)) crime(rnd(CRIMES.length), chance(.3) ? chance(.5) : undefined);
     }
   }
   if (S.dead) return;
