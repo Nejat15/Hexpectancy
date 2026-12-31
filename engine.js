@@ -1,6 +1,6 @@
 // Rules. No page code in here, so it can be tested on its own.
 let S = null;                                   // the current life, plain JSON
-let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {}, relics: {}, rec: {}, daily: {}, park: null };   // kept between lives
+let META = { graves: [], ach: {}, done: {}, lines: {}, chal: {}, relics: {}, rec: {}, daily: {}, park: null, week: null, hats: {}, weeks: 0 };   // kept between lives
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)], between = (a, b) => a + rnd(b - a + 1);
 const chance = p => Math.random() < p, clamp = v => Math.max(0, Math.min(100, Math.round(v)));
 const gold = n => money(n);
@@ -248,7 +248,7 @@ function mend() { // a save from an earlier version
   for (const p of S.ppl) if (p.role === 'pet' && !BEAST[p.kind]) { p.kind = 'own'; p.tr = p.tr || 0; }
   if (!S.jail) S.pen = null; else pen(); if (S.job && !S.st.jobs) S.st.jobs = 1; if (S.chal && !chal(S.chal)) S.chal = null; if (S.sp2 && !SP[S.sp2]) S.sp2 = '';
 }
-function mendMeta() { for (const k of ['ach', 'done', 'lines', 'chal', 'relics', 'rec', 'daily', 'seen']) if (!META[k] || typeof META[k] !== 'object') META[k] = {}; if (!Array.isArray(META.graves)) META.graves = []; if (META.intro !== 1) META.intro = 0; if (!Number.isFinite(META.lives)) META.lives = META.graves.length; }
+function mendMeta() { mendWeek(); for (const k of ['ach', 'done', 'lines', 'chal', 'relics', 'rec', 'daily', 'seen']) if (!META[k] || typeof META[k] !== 'object') META[k] = {}; if (!Array.isArray(META.graves)) META.graves = []; if (META.intro !== 1) META.intro = 0; if (!Number.isFinite(META.lives)) META.lives = META.graves.length; }
 function drawEvent() {
   const fr = living('friend'), riv = rival(), Y = year(), love = partner(), kids = e => S.ppl.filter(p => p.alive && p.role === 'child' && p.a >= e[5].kid[0] && p.a <= e[5].kid[1]);
   const pool = [];
