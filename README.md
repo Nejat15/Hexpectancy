@@ -6,7 +6,7 @@ Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, ga
 
 - **Being born.** Creature, gender, name, country, city, year and looks are all rolled for you, and you can change any of them. There are 63 countries and about 550 cities, with local names and money.
 - **Staying hidden.** A slip leaves a loose end: a video, a witness, claw marks on a car. Enough of them, and somebody starts asking questions. Tidy up, put them off, live carefully, buy new papers when your age stops adding up, or fake your own death.
-- **Your own stat.** Every creature has one that drains each year: Blood for vampires, Fire for dragons, Freshness for zombies. Top it up with that creature's powers. Half-and-halfs have two.
+- **Your own stat.** Every creature has one that drains each year: Blood for vampires, Fire for dragons, Freshness for zombies. Top it up with that creature's powers. Half-and-halfs have two. Powers get better with use, and every creature has three more to discover.
 - **Cover.** This is how well you pass as human. When it runs low, a hunter may come.
 - **Close calls.** A handful of times in a life, something could really end you. Each way out leans on a stat, and shows how risky it is.
 - **The centuries.** Most lives start between 1950 and now. You can also choose to be born as early as 1400, and live through what follows. Jobs, events and hunters change with the times.
@@ -19,20 +19,28 @@ Be a vampire, werewolf, witch, ghost, faerie, merfolk, demon, dragon, zombie, ga
 - **Magic and beasts.** Discover 24 recipes, and raise, train and breed 20 kinds of beast.
 - **Changing sides.** A creature can become human, and a human can become a creature.
 - **Today's life.** The same creature, year and goal for everybody, once a day, with a result to share.
+- **This week's list.** Four things to do each week, counted across all of your lives, for one of twelve things to wear for good.
 - **Family life.** A matchmaker, weddings, mothers-in-law, adoption, best friends, old flames and funerals. Raise children, teach them what you know, and spoil the grandchildren.
 - **Expeditions.** Go deeper or go home. Twelve places and 36 relics, and the relics you find are kept for good.
 - **Businesses.** Open a bar, a theatre or a bank, build it up to five stars, and pass it on.
+- **A company and a restaurant.** Invent things, set prices, face strikes and sell shares. Or learn 17 recipes, survive critics and inspectors, win three stars, and open a back room for your own kind.
+- **Your work.** Write books, record albums, make films and games, audition for parts, and win awards.
+- **Missions.** The army, spies, space and organised crime all send you out, and the Night Council has errands.
+- **Politics.** Join a party, stand for election, pass laws, and rise from local councillor to leader of the country.
+- **Outdoors and a museum.** Fish, camp and climb, fill a notebook with what you find, and put things on show.
+- **The garage and the Pit.** Tune a ride for the Midnight League, or learn twelve moves and climb the ladder under the car park.
 - **Clans and rivals.** Rise through a clan until you run it. Fall out with a rival for life, or make it up.
 - **School and work.** Subjects, exams, cliques, a head teacher, eight degrees, interviews, bosses, part-time jobs and a pension.
 - **Callings.** Twelve lives that aren't quite jobs, from acting and football to the space agency and organised crime. They lead to fame, and followers on the Grapevine.
 - **Mind and body.** Lessons in nine skills, a library, a garden, habits, healers, the salon, holidays and nights out.
 - **Money and things.** A bank, loans, the Exchange of Omens, card tables, a will, mortgages, houses to let, rides, boats, jewels and a goblin auction.
 - **Crime and the law.** Twelve ways to go wrong, a Tribunal to face, and lawsuits of your own to bring.
+- **The dark side.** For grown-up characters only: silly murders that cost you your sleep and bring an inspector to the door, flings where the door always closes, and a night trade in made-up things like moon dust. Nobody under 18 can be part of any of it, and the tests check that.
 - **The crown.** Every kind has a hidden court. Be born to it, marry it or take it, and try to keep it.
 - **Empires.** Run a menagerie, or start a following on a box in the market.
 - **Fate.** Move to another country, shape your own birth, or turn back the clock.
-- **Challenges.** Forty-one goals, from never leaving town to living from 1400 to 2030.
-- **Mini-games.** Fight, sneak, crack a safe, cross a bog, repeat a spell, play a hand or drive a race yourself, or leave it to luck.
+- **Challenges.** Forty-seven goals, from never leaving town to living from 1400 to 2030.
+- **Mini-games.** Fight, sneak, crack a safe, cross a bog, repeat a spell, play a hand, land a fish, drive a race or fight in the Pit yourself, or leave it to luck.
 
 The first life opens up one thing at a time, so nobody has to learn it all at once.
 
@@ -82,6 +90,12 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `body.js`, `things.js`, `money.js` | Mind and body, things and houses, the bank and the tables |
 | `social.js`, `crown.js` | People, and thrones |
 | `empire.js`, `fate.js` | The menagerie, a following, moving abroad and the clock |
+| `grow.js` | Naming children, coming of age, days out, street work and life in numbers |
+| `outdoors.js`, `works.js` | The outdoors and a museum, and things you make |
+| `missions.js`, `politics.js` | Missions, and running for office |
+| `company.js`, `circuit.js` | A company and a restaurant, and the garage, the league and the Pit |
+| `mastery.js`, `weekly.js` | Powers that grow, and the week's list |
+| `dark.js` | The dark side |
 | `hidden.js` | Staying hidden: loose ends, people who ask, papers. `S.hd.w` is how much proof a family has let out into the world. It's shown but has no effect yet |
 | `first.js` | What opens when in a player's first life |
 | `engine.js` | The rules, without any drawing |
@@ -91,6 +105,7 @@ npm start        # optional, tries your changes at http://localhost:8000
 | `games.js` | The mini-games |
 | `ui.js` | Screens, saving, installing and save codes |
 | `tools/sw.src.js` | Keeps the game on the device for playing offline, and swaps in new versions |
+| `test/names.js` | Checks that no two files use the same name |
 | `test/lives.js` | Simulated lives, for checking events and balance |
 | `test/challenges.js` | Wins every challenge, to show that it can be done |
 | `test/old-saves.json` | Saves from earlier versions, which must always open |
