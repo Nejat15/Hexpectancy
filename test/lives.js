@@ -1,5 +1,5 @@
 // Plays thousands of whole lives, half of them badly, and checks every event, ending and number on the way.
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'countries.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'fate.js', 'hidden.js', 'grow.js', 'outdoors.js', 'works.js', 'missions.js', 'politics.js', 'company.js', 'circuit.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'countries.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'fate.js', 'hidden.js', 'grow.js', 'outdoors.js', 'works.js', 'missions.js', 'politics.js', 'company.js', 'circuit.js', 'mastery.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const N = +process.env.LIVES || 60, OLD = fs.existsSync(__dirname + '/old-saves.json') ? JSON.parse(fs.readFileSync(__dirname + '/old-saves.json')) : [];
 const out = new Function('N', 'OLD', src + `
 const bad = [], used = new Set(), PCHK = [], didIt = new Set();
@@ -12,7 +12,7 @@ const OKFX = new RegExp('^((h|m|w|l|s|c|k|p|f|v|\\\\$|clan|riv|kid|me|nb|pet|rs|
 const chk = (e, w) => (e || '').split(' ').forEach(t => { if (t && !OKFX.test(t)) bad.push('unknown change ' + t + ' in ' + w); });
 PCHK.forEach(([e, w]) => chk(e, w));
 EV.forEach(e => { const X = e[5] || {}; if (X.town && !KIND[X.town] || X.nb && !NB[X.nb]) bad.push('no such place ' + e[3]); for (const g of JSON.stringify(e).match(/give:\\w+/g) || []) if (!ING[g.slice(5)]) bad.push('no ingredient ' + g); if (JSON.stringify(e).includes('{pet}') !== !!X.pet || JSON.stringify(e).includes('{child}') !== !!X.kid) bad.push('missing condition ' + e[3]); if (!'*+'.includes(e[0]) && !SP[e[0]]) bad.push('no creature ' + e[0]); if (e[1] > e[2]) bad.push('impossible age ' + e[3]); e[4].forEach(c => c[1].forEach(o => { if (o.length !== 3) bad.push('odd outcome in ' + e[3]); chk(o[2], e[3]); })); });
-for (const k in SP) { POW[k].forEach(p => p[3].forEach(o => chk(o[2], k + ' ' + p[0]))); if (!CLAN[k] || SP[k].homes.length !== 4 || !JOBS.some(j => j[5] === k)) bad.push('something is missing for ' + k); }
+for (const k in SP) { if (POW[k].length !== 8) bad.push(k + ' should have eight powers'); POW[k].forEach(p => p[3].forEach(o => chk(o[2], k + ' ' + p[0]))); if (!CLAN[k] || SP[k].homes.length !== 4 || !JOBS.some(j => j[5] === k)) bad.push('something is missing for ' + k); }
 const all = JSON.stringify(EV); EV.forEach(e => { if (e[5] && e[5].if && !all.includes('flag:' + e[5].if)) bad.push('nothing leads to ' + e[5].if); if (e[5] && e[5].from > (e[5].to || 9999)) bad.push('impossible years ' + e[3]); });
 if (Object.keys(EVID).length !== EV.length) bad.push('two events share a text');
 if ((all + JSON.stringify(POW)).replace(/\\{(friend|rival|town|love|child|age|pet|baker|vicar|widow|landlord|constable|nosy|inlaw|best|ex|small)\\}/g, '').replace(/\\{[^{}|]*\\|[^{}|]*\\}/g, '').match(/"[^"]*[{][^"\\[]*[|][^"]*"/)) bad.push('a broken {now|then}');
@@ -40,7 +40,7 @@ function poke(n) {
 function turn(mode) {
   if (mode === 'active') { poke(5); if (S.dead) return; }
   if (mode === 'active' && S.age >= 5) {
-    for (const [sp, q, key] of S.sp2 ? [[S.sp, 'p', 's'], [S.sp2, 'q', 's2']] : [[S.sp, 'p', 's']]) { const P = POW[sp].map((p, i) => [p, i]).filter(([p]) => S.age >= p[2] && S.gold >= (p[4] || 0)); if (S[key] < 60 && P[0]) power(P[0][1], sp); if (P.length && chance(.4) && !S.dead) power(pick(P)[1], sp); }
+    for (const [sp, q, key] of S.sp2 ? [[S.sp, 'p', 's'], [S.sp2, 'q', 's2']] : [[S.sp, 'p', 's']]) { const P = POW[sp].map((p, i) => [p, i]).filter(([p, i]) => S.age >= p[2] && S.gold >= (p[4] || 0) && powFound(i, sp)); if (S[key] < 60 && P[0]) power(P[0][1], sp); if (P.length && chance(.4) && !S.dead) power(pick(P)[1], sp); }
     if (S.dead) return;
     if (S.jail) { const k = pick(Object.keys(gaolDay)); gaolDay[k](); didIt.add('gaol ' + k); gaolDay.letters(); if (S.jail && !S.dead) { const L = ['dig', 'dig', 'dig', 'sneak', ...(S.gold >= bribeCost() ? ['bribe'] : []), ...(S.gold >= 800 && !S.pen.app ? ['appeal'] : []), ...(S.pen.rs >= 50 ? ['riot'] : [])], w = pick(L); if (chance(.5)) { wayOut[w](w === 'sneak' && chance(.3) ? chance(.5) : undefined); didIt.add('out ' + w); } } if (S.jail && !S.pen) bad.push('no cell'); }
     else {

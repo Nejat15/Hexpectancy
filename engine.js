@@ -308,7 +308,7 @@ function act(key, fn) {
   if (S.dead && !S.af || S.ev) return null; if (key && S.used[key]) return { t: 'You have already done that this year.', d: [] };
   S.fresh = []; const b = snap(), t = tx(fn()); if (key) S.used[key] = 1; if (t) log(t); if (S.h <= 0 && !S.dead) die('overdid it'); if (!S.dead) checkChal(); return { t, d: diff(b) };
 }
-const power = (i, sp = S.sp) => act((sp === S.sp ? 'p' : 'q') + i, () => { const p = POW[sp][i], o = rolled(p[3]); fx(o[2], { alt: sp === S.sp2 }); return o[1]; });
+const power = (i, sp = S.sp) => powFound(i, sp) ? act((sp === S.sp ? 'p' : 'q') + i, () => usePower(i, sp)) : null;
 
 const canJob = j => { const n = j[4]; return S.w >= (n.w || 0) && S.l >= (n.l || 0) && (j[5] === S.sp2 ? S.s2 : S.s) >= (n.s || 0) && S.h >= (n.h || 0) && (!n.deg || S.deg) && (!n.fac || S.deg && S.sch.fac === n.fac) && (!n.doc || S.sch.doc); };
 const jobNeeds = j => { const n = j[4], o = []; if (n.w) o.push('wits ' + n.w); if (n.l) o.push('looks ' + n.l); if (n.h) o.push('health ' + n.h); if (n.s) o.push(SP[j[5]].stat.toLowerCase() + ' ' + n.s); if (n.deg) o.push('a degree'); if (n.fac) o.push(`a degree in ${FAC.find(f => f[0] === n.fac)[1].toLowerCase()}`); if (n.doc) o.push('a doctorate'); return o.join(', '); };

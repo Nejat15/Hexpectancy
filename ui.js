@@ -109,11 +109,11 @@ function work() {
 }
 let secTab = 'hide';
 function powers() {
-  const list = (sp, q) => POW[sp].map((p, i) => opt(p[0], () => result(power(i, sp), powers), { off: done(q + i) || S.age < p[2] || S.gold < (p[4] || 0) || S.jail > 0, sub: S.age < p[2] ? `From age ${p[2]}` : done(q + i) ? 'Done this year' : p[1] })).join('');
+  const list = (sp, q) => { const n = POW[sp].findIndex((_, i) => !powFound(i, sp)); return POW[sp].map((p, i) => !powFound(i, sp) ? '' : opt(p[0], () => result(power(i, sp), powers), { off: done(q + i) || S.age < p[2] || S.gold < (p[4] || 0) || S.jail > 0, end: usesOf(i, sp) ? stars(plv(i, sp)) : '', sub: S.age < p[2] ? `From age ${p[2]}` : done(q + i) ? 'Done this year' : p[1] })).join('') + (n > 0 && S.age >= 10 ? opt('Something else', null, { off: true, sub: `You can feel it, but you can’t do it yet. Practise ${POW[sp][n][5] - practice(sp) === 1 ? "once more" : `${POW[sp][n][5] - practice(sp)} more times`}`, bar: practice(sp) / POW[sp][n][5] * 100 }) : ''); };
   const hides = !isHuman() && opened('hide') && S.age >= 10; const tab = hides && !S.jail ? secTab : 'pow', tabs = hides && !S.jail ? `<div class="tags tabs">${[['hide', 'Hiding'], ['pow', 'Powers']].map(([k, t]) => { return `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`; }).join('')}</div>` : '';
   const wire = () => { for (const b of $('db').querySelectorAll('[data-tab]')) b.onclick = () => { Sound.fx('tap'); secTab = b.dataset.tab; powers(); }; };
   if (tab === 'hide') { open('Your secret', () => tabs + rows(SC.hide(), powers)); return wire(); }
-  open(S.sp2 ? 'Both sets of powers' : isHuman() ? 'What you can do' : `${SP[S.sp].n} powers`, () => tabs + (S.sp2 ? `<h3>${SP[S.sp].n}: ${SP[S.sp].stat} ${S.s}</h3>` + list(S.sp, 'p') + `<h3>${SP[S.sp2].n}: ${SP[S.sp2].stat} ${S.s2}</h3>` + list(S.sp2, 'q') : `<p>${esc(SP[S.sp].blurb)}</p>` + list(S.sp, 'p'))); wire();
+  open(S.sp2 ? 'Both sets of powers' : isHuman() ? 'What you can do' : `${SP[S.sp].n} powers`, () => tabs + (S.sp2 ? `<h3>${SP[S.sp].n}: ${SP[S.sp].stat} ${S.s}</h3>` + list(S.sp, 'p') + `<h3>${SP[S.sp2].n}: ${SP[S.sp2].stat} ${S.s2}</h3>` + list(S.sp2, 'q') : `<p>${esc(SP[S.sp].blurb)}${S.pw.way ? ` You do it ${{ loud: 'properly', soft: 'quietly', kind: 'kindly' }[S.pw.way]}.` : ''}</p>` + list(S.sp, 'p'))); wire();
 }
 let folkTab = 'yours';
 function people() {
