@@ -1,5 +1,5 @@
 // Shows that every challenge can really be won, by playing each one carefully until it is
-const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'countries.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'fate.js', 'hidden.js', 'grow.js', 'outdoors.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
+const fs = require('fs'), root = __dirname + '/../', src = ['data.js', 'eras.js', 'countries.js', 'more.js', 'saga.js', 'ventures.js', 'kin.js', 'human.js', 'town.js', 'council.js', 'craft.js', 'daily.js', 'trove.js', 'events.js', 'events2.js', 'peril.js', 'gaol.js', 'after.js', 'frame.js', 'school.js', 'work.js', 'law.js', 'callings.js', 'body.js', 'things.js', 'money.js', 'social.js', 'crown.js', 'empire.js', 'fate.js', 'hidden.js', 'grow.js', 'outdoors.js', 'works.js', 'events3.js', 'engine.js'].map(f => fs.readFileSync(root + f, 'utf8')).join('\n');
 const lost = new Function(src + `
 const lost = [];
 const gain = (f, tok) => { const t = f.split(' ').find(x => x.startsWith(tok + '+') || x.startsWith(tok + '-')); return t ? +t.slice(tok.length) : 0; };
@@ -29,6 +29,7 @@ function year1(id) {
   if (id === 'viner' && S.age >= 13) { press('vine', 'Tell it who'); press('vine', pick(['Show them your face', 'Say what', 'Be rude'])); press('vine', 'Ask for the tick'); }
   if (id === 'reign' && S.age >= 18) { if (S.cr.r !== 2) press('crown', 'Take the throne'); else press('crown', pick(['Open something', 'Hold a feast', 'Go and see', 'Wave'])); }
   if (id === 'unseen' && S.age >= 10) { press('routine', 'Carefully'); press('hidekit', x => !x.off && x.t !== 'Back'); if (S.age > 25 && gap() > 8) press('idents', S.gold > 9000 ? 'Buy' : 'Go away'); S.hd.ev.slice(0, 3).forEach((e, i) => { press('loose', 'Pay for it', i); press('loose', 'Explain it', i); }); life.low(); }
+  if (id === 'maker' && S.age >= 7) { press('lessons', S.age % 3 ? 'Writing' : 'Music'); life.read(); if (S.age >= 14) { const k = S.pf.won.book ? 'album' : 'book'; if (canMake(k)) press('make', 'Put it out', k); } }
   if (id === 'fullhouse' && S.age >= 25) { press('adopt', 'Ask to meet'); if (S.so.kids.length) press('adopt', () => true); if (S.home < 0 && S.gold > HOMECOST[0] * 1.2) buyHome(0); }
   if (id === 'debtfree' && S.age >= 18 && !S.flags.bust) { press('bank', 'Take all'); press('bank', 'Borrow a lot'); for (let i = 0; i < 6; i++) press('cards', x => x.t.startsWith('Twenty-one') && !/00,000/.test(x.t)); S.th.own.length = 0; if (S.gold > 0) press('omen', 'Buy as much', 'beans'); delete S.bk.inv.beans; }
   if (S.dead || !S.chal) return;
