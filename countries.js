@@ -75,6 +75,7 @@ const LANDS2 = Object.keys(COUNTRY), landHere = () => COUNTRY[S && S.ct] || COUN
 const abroad1 = () => COUNTRY[chance(.88) ? landHere().id : pick(LANDS2)], firstName = (pr, C = abroad1()) => pick(pr === 'she' ? C.her : pr === 'he' ? C.his : [...C.her, ...C.his]), bend = (ln, pr) => { const [a, b] = ln.split('/'); return pr === 'she' && b ? b : a; };
 const lastName = (pr, C = abroad1()) => bend(pick(C.ln), pr), pairOf = {}; for (const id in COUNTRY) for (const x of COUNTRY[id].ln) if (x.includes('/')) for (const y of x.split('/')) pairOf[y] = x;
 const lnFor = (ln, pr) => pairOf[ln] ? bend(pairOf[ln], pr) : ln;      // Ivanov's daughter is Ivanova
+const prOf = n => { for (const C of Object.values(COUNTRY)) { if (C.her.includes(n)) return 'she'; if (C.his.includes(n)) return 'he'; } return pick(['she', 'he']); };
 // money. The game counts in its own coins; what you see is in the money of the country you're in. Before 1900 it was simply gold
 const money = n => { n = Math.round(n) || 0; if (!S || era() < 3) return n.toLocaleString('en-GB') + ' gold'; const C = landHere(), v = Math.abs(n * C.rate), big = C.rate >= 100 && v >= 1e7, few = x => (+x.toPrecision(3)).toLocaleString('en-GB'); return (n < 0 ? '−' : '') + C.sign + (big ? v >= 1e12 ? few(v / 1e12) + 'tn' : v >= 1e9 ? few(v / 1e9) + 'bn' : few(v / 1e6) + 'm' : v.toLocaleString('en-GB')); };
 // where to be born, when nobody has said. Half of the time, somewhere with old stories about your sort

@@ -23,9 +23,9 @@ function log(t, c) {
 }
 function rolled(outs) { let t = 0; outs.forEach(o => t += o[0]); let r = Math.random() * t; for (const o of outs) if ((r -= o[0]) < 0) return o; return outs[0]; }
 
-const nameFor = role => { const pr = /mother|inlaw/.test(role) ? 'she' : /father/.test(role) ? 'he' : ''; return [firstName(pr, /mother|father|parent|sibling|child|cousin/.test(role) ? landHere() : abroad1()), pr]; };
+const nameFor = role => { const pr = /mother|inlaw/.test(role) ? 'she' : /father/.test(role) ? 'he' : role === 'partner' && S && S.like || (chance(.03) ? 'they' : pick(['she', 'he'])); return [firstName(pr, /mother|father|parent|sibling|child|cousin/.test(role) ? landHere() : abroad1()), pr]; };
 function person(role, sp, age, r) {
-  const [n, pr] = nameFor(role); return { id: S.nid++, n, ln: lastName(pr), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
+  let [n, pr] = nameFor(role); for (let i = 0; i < 5 && S && (S.n === n || S.ppl.some(p => p.n === n && p.role !== 'pet')); i++) [n, pr] = nameFor(role); return { id: S.nid++, n, pr, ln: lastName(pr), role, sp, a: age, r: r == null ? between(45, 80) : r, alive: true, knows: sp !== 'human' || !!S && S.sp === 'human' };
 }
 const living = (...roles) => S.ppl.filter(p => p.alive && roles.includes(p.role));
 const partner = () => living('partner', 'spouse')[0];
@@ -121,7 +121,7 @@ function heirs() { if (S.daily) return []; const L = r => S.ppl.filter(p => p.ro
 function playHeir(id) {
   const old = S, k = old.ppl.find(p => p.id === id), kids = heirs();
   const share = Math.round(willShare(old, id, kids));
-  newLife(k.sp, { heir: 1, sp2: k.sp2, y0: old.y0 + old.age + (old.af ? old.af.y : 0) - k.a, chal: old.chal && chal(old.chal) && !Object.keys(chal(old.chal)[3]).length ? old.chal : null, line: old.line, n: k.n, ln: old.ln, ct: old.ct, town: old.town, gen: old.gen + 1 });
+  newLife(k.sp, { heir: 1, sp2: k.sp2, y0: old.y0 + old.age + (old.af ? old.af.y : 0) - k.a, chal: old.chal && chal(old.chal) && !Object.keys(chal(old.chal)[3]).length ? old.chal : null, line: old.line, n: k.n, pr: k.pr, ln: old.ln, ct: old.ct, town: old.town, gen: old.gen + 1 });
   S.age = k.a; S.gold = share; S.look = k.id * 7919 + old.look; S.home = k.a >= 18 && k.sp === old.sp ? old.home : -1;
   const grand = k.role === 'grandchild' ? 'grand' : '', role = grand + (old.pr === 'he' ? 'father' : old.pr === 'she' ? 'mother' : 'parent');
   S.ppl.push({ id: S.nid++, n: old.n, ln: old.ln, role, sp: old.sp, sp2: old.sp2, a: old.age, r: k.r, alive: false, knows: true });
@@ -193,7 +193,7 @@ function ageUp(quiet) {
     if (/partner|spouse/.test(p.role) && p.r < 12 && chance(.6)) { p.role = 'ex'; log(`${p.n} left you. ${p.knows ? 'It wasn’t the supernatural part.' : 'They said you were always hiding something.'}`, 'bad'); S.m = clamp(S.m - 18); }
   }
   S.ppl = S.ppl.filter(p => !p.gone);
-  if (S.age < 12 && living('mother', 'father').length === 2 && S.ppl.filter(p => p.role === 'sibling').length < 3 && chance(.07)) { const p = person('sibling', S.sp, 0, 50); p.ln = S.ln; p.sp2 = S.sp2; S.ppl.push(p); log(`You have a new sibling: ${p.n}.`); }
+  if (S.age < 12 && living('mother', 'father').length === 2 && S.ppl.filter(p => p.role === 'sibling').length < 3 && chance(.07)) { const p = person('sibling', S.sp, 0, 50); p.ln = S.ln; p.sp2 = S.sp2; S.ppl.push(p); log(`You have a new ${kinName('sibling', p.pr)}: ${p.n}.`); }
 
   rivalYear(quiet); clanYear(); bizYear(quiet); familyYear(); townYear(quiet); councilYear(); petYear(quiet); modRun('year', quiet); if (S.dead) return; if (S.clan && S.clan.r > 4) S.st.led = (S.st.led || 0) + 1; checkChal();
 
@@ -236,6 +236,7 @@ function mend() { // a save from an earlier version
     if (S.y0 && !S.dead && !S.af) log(`You have looked at a map, properly, for the first time. It turns out that this is ${S.town}, in ${inThe(S.ct)}.`);
   }
   if (!COUNTRY[S.ct].c.includes(S.town)) S.town = COUNTRY[S.ct].c[0];
+  for (const p of S.ppl) if (!['she', 'he', 'they'].includes(p.pr)) p.pr = /mother|inlaw/.test(p.role) ? 'she' : /father/.test(p.role) ? 'he' : prOf(p.n);
   modInit(); if (S.ev && S.ev.q) { if (!goodQ(S.ev)) S.ev = null; }
   else if (S.ev && S.ev.peril) { if (!perilOf(S.ev.peril)) S.ev = null; }
   else if (S.ev && S.ev.trip) { if (!destOf(S.ev.trip) || !Array.isArray(S.ev.order)) S.ev = null; }
@@ -386,9 +387,9 @@ const rel = (id, what) => {
       case 'baby': {
         const charm = S.flags.charm; if (charm) delete S.flags.charm; else if (!chance(.7)) return `You and ${N} hoped for a child this year. Not this time.`;
         const mine = pick([S.sp, S.sp2 || S.sp]), theirs = p.sp === 'human' ? (chance(.15) ? 'human' : mine) : p.sp2 ? pick([p.sp, p.sp2]) : p.sp, mix = mine !== theirs && mine !== 'human' && theirs !== 'human' && chance(.5), one = chance(.6) ? mine : theirs;
-        const c = person('child', mix ? mine : one, 0, 80); c.ln = S.ln; if (mix) c.sp2 = theirs; S.ppl.push(c); fx('m+16'); if (charm && chance(.3)) { const d = person('child', c.sp, 0, 80); d.ln = S.ln; if (c.sp2) d.sp2 = c.sp2; S.ppl.push(d); return `You and ${N} welcomed two children, ${c.n} and ${d.n}. The tin bird on the bed-head looks very pleased with itself.`; }
+        const c = person('child', mix ? mine : one, 0, 80); c.ln = S.ln; if (mix) c.sp2 = theirs; S.ppl.push(c); fx('m+16'); if (charm && chance(.3)) { const d = person('child', c.sp, 0, 80); d.ln = S.ln; if (c.sp2) d.sp2 = c.sp2; S.ppl.push(d); newborn(c, d); return `You and ${N} have two children, all at once. The tin bird on the bed-head looks very pleased with itself.`; }
         if (S.ppl.filter(q => q.role === 'child').length >= 4) award('family');
-        return `You and ${N} welcomed a child: ${c.n}, ${mix ? kindOf(c) : art(spName(c.sp))}.`;
+        newborn(c); return `You and ${N} have a ${kinName('child', c.pr)}, ${mix ? kindOf(c) : art(spName(c.sp))}.`;
       }
       default: return socAct[what](p);
     }

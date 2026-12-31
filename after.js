@@ -20,7 +20,7 @@ function afterYear() {
   A.pc = clamp(A.pc + (45 - A.pc) * .06);
   if (!A.called) { A.tk = Math.max(0, A.tk - between(4, 11)); if (!A.tk) { A.called = 1; log('Your number has been called. They had to say it twice. You had started to think that it was a sort of decoration.', 'end'); } }
   for (const p of S.ppl) { if (!p.alive) continue; p.a++; const x = p.a / (p.role === 'pet' ? petSpan(p) : spanP(p));
-    if (x > .8 && chance(Math.pow((x - .8) / .4, 2) * .5 + .01)) { p.alive = false; if (p.role === 'ex') continue; log(p.role === 'pet' ? `${p.n} has arrived, at a run.` : p.role === 'rival' ? `${p.n} has arrived. “Oh, you’re here,” said ${p.n}, looking very pleased about it.` : `Your ${p.role} ${p.n} has arrived, aged ${p.a}. You had kept a chair.`, 'good'); A.pc = clamp(A.pc + (p.role === 'friend' ? 5 : 9)); }
+    if (x > .8 && chance(Math.pow((x - .8) / .4, 2) * .5 + .01)) { p.alive = false; if (p.role === 'ex') continue; log(p.role === 'pet' ? `${p.n} has arrived, at a run.` : p.role === 'rival' ? `${p.n} has arrived. “Oh, you’re here,” said ${p.n}, looking very pleased about it.` : `Your ${roleName(p)} ${p.n} has arrived, aged ${p.a}. You had kept a chair.`, 'good'); A.pc = clamp(A.pc + (p.role === 'friend' ? 5 : 9)); }
     else if (/child|spouse|friend|sibling/.test(p.role) && chance(.05)) log(pick(NEWSOF).replace('{n}', p.n)); }
   if (chance(.7)) S.ev = drawAfter(); if (!S.ev && !S.log[S.log.length - 1].l.length) log(pick(['Nothing happened, beautifully.', 'Somebody turned over the magazine.', 'It was a year. They do not call them that here.', 'You had a very long sit down.', 'You counted something. You have forgotten what.']));
 }
