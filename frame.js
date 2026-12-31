@@ -9,7 +9,7 @@ const did = k => !!S.used[k], adult = () => S.age >= 18, someone = (r = between(
 // one line of a menu. fn does the thing and returns what to say. o: sub, cost, key (once a year), off, end, bar, h (a heading before it)
 function it(t, fn, o = {}) {
   const off = !!o.off || !!o.key && did(o.key) || !!o.cost && S.gold < o.cost;
-  return { t, s: o.key && did(o.key) ? 'Done this year' : o.sub, off, end: o.end || (o.cost ? gold(o.cost) : ''), bar: o.bar, h: o.h, game: o.game, quiet: o.quiet, run: x => act(o.key || '', () => { if (o.cost) S.gold -= o.cost; return fn(x); }) };
+  return { t, s: o.key && did(o.key) ? 'Done this year' : o.sub, off, end: o.end || (o.cost ? gold(o.cost) : ''), bar: o.bar, h: o.h, game: o.game, quiet: o.quiet, hard: o.hard, run: x => act(o.key || '', () => { if (o.cost) S.gold -= o.cost; return fn(x); }) };
 }
 const roleName = p => ({ inlaw: 'mother-in-law', estranged: `estranged ${kinName(p.was || 'child', p.pr)}`, friend: p.best ? 'best friend' : 'friend', child: `${p.ad ? 'adopted ' : ''}${kinName('child', p.pr)}` })[p.role] || kinName(p.role, p.pr);
 const go = (t, id, o = {}) => ({ t, s: o.sub, go: id, arg: o.arg, end: o.end, bar: o.bar, off: o.off, h: o.h });   // a line that opens another menu
